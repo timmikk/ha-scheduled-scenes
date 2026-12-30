@@ -26,7 +26,7 @@
         <div
           v-if="isOpen"
           ref="dropdownRef"
-          class="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
+          class="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <span class="text-xs font-bold text-slate-200">Select Fixtures from Home Assistant</span>
@@ -160,20 +160,20 @@
       <div
         v-for="entityId in modelValue"
         :key="entityId"
-        class="group text-xs bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 pl-2.5 pr-1.5 py-1 rounded-lg font-mono flex items-center gap-2 transition shadow-sm"
+        class="group text-xs bg-slate-950 border border-slate-800 hover:border-slate-700 text-slate-300 pl-2.5 pr-1.5 py-1 rounded-lg font-mono flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full transition shadow-sm"
       >
-        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-        <div class="flex flex-col">
-          <span class="text-[11px] font-sans font-semibold text-slate-200 leading-tight">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0"></span>
+        <div class="flex flex-col min-w-0">
+          <span class="text-[11px] font-sans font-semibold text-slate-200 leading-tight truncate">
             {{ getLightDisplayName(entityId) }}
           </span>
-          <span class="text-[9px] text-slate-500 font-mono leading-none">
+          <span class="text-[9px] text-slate-500 font-mono leading-none truncate">
             {{ entityId }}
           </span>
         </div>
 
         <!-- Dim-to-Warm Curve Quick Badge Button -->
-        <div class="flex items-center gap-1 ml-1">
+        <div class="flex items-center gap-1 ml-auto sm:ml-1 shrink-0">
           <button
             v-if="getLightCurveName(entityId)"
             type="button"

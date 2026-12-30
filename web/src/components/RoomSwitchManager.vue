@@ -27,7 +27,7 @@
         <div
           v-if="isAddOpen"
           ref="dropdownRef"
-          class="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
+          class="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <span class="text-xs font-bold text-slate-200">Select Zigbee2MQTT Switch</span>
@@ -130,18 +130,18 @@
             <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
               Add Manual MQTT Topic
             </label>
-            <div class="flex items-center gap-1.5">
-              <input
-                v-model="manualTopic"
-                @keydown.enter.prevent="addManualSwitch"
-                type="text"
-                placeholder="zigbee2mqtt/hallway_switch"
-                class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
-              />
+            <input
+              v-model="manualTopic"
+              @keydown.enter.prevent="addManualSwitch"
+              type="text"
+              placeholder="zigbee2mqtt/hallway_switch"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+            />
+            <div class="flex items-center gap-1.5 min-w-0">
               <select
                 v-model="manualProfile"
                 aria-label="Manual switch profile"
-                class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
+                class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
               >
                 <option v-for="prof in PROFILE_OPTIONS" :key="prof.value" :value="prof.value">
                   {{ prof.label }}
@@ -151,7 +151,7 @@
                 type="button"
                 @click="addManualSwitch"
                 :disabled="!canAddManualTopic"
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-slate-800 text-slate-200 text-xs font-medium transition cursor-pointer"
+                class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-slate-800 text-slate-200 text-xs font-medium transition cursor-pointer"
               >
                 Add
               </button>
@@ -176,275 +176,279 @@
       <div
         v-for="(binding, idx) in bindings"
         :key="binding.topic"
-        class="relative"
+        class="max-w-full"
       >
         <div
-          class="group text-xs bg-slate-950 border text-slate-300 pl-2.5 pr-1.5 py-1 rounded-lg flex items-center gap-2 transition shadow-sm"
+          class="group text-xs bg-slate-950 border text-slate-300 pl-2.5 pr-1.5 py-1 rounded-lg flex flex-wrap items-center gap-x-2 gap-y-1 max-w-full transition shadow-sm"
           :class="editingIndex === idx ? 'border-emerald-500' : 'border-slate-800 hover:border-slate-700'"
         >
           <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
           <button
             type="button"
             @click.stop="toggleEditBinding(idx)"
-            class="flex flex-col text-left cursor-pointer"
+            class="flex flex-col text-left cursor-pointer min-w-0 max-w-full"
           >
-            <span class="text-[11px] font-sans font-semibold text-slate-200 leading-tight">
+            <span class="text-[11px] font-sans font-semibold text-slate-200 leading-tight truncate">
               {{ getSwitchDisplayName(binding) }}
             </span>
-            <span class="text-[9px] text-slate-500 font-mono leading-none">
+            <span class="text-[9px] text-slate-500 font-mono leading-none truncate">
               {{ binding.topic }}
             </span>
           </button>
 
-          <span class="text-[10px] bg-emerald-950/70 border border-emerald-800/80 text-emerald-300 px-1.5 py-0.5 rounded font-mono">
+          <span class="text-[10px] bg-emerald-950/70 border border-emerald-800/80 text-emerald-300 px-1.5 py-0.5 rounded font-mono shrink-0">
             {{ PROFILE_LABELS[binding.profile] }}
           </span>
 
           <span
             v-if="binding.companion_programs && binding.companion_programs.length > 0"
-            class="text-[10px] bg-indigo-950/70 border border-indigo-800/80 text-indigo-300 px-1.5 py-0.5 rounded font-mono"
+            class="text-[10px] bg-indigo-950/70 border border-indigo-800/80 text-indigo-300 px-1.5 py-0.5 rounded font-mono shrink-0"
             :title="`Companions: ${binding.companion_programs.join(', ')}`"
           >
             +{{ binding.companion_programs.length }} room{{ binding.companion_programs.length === 1 ? '' : 's' }}
           </span>
 
-          <button
-            type="button"
-            @click.stop="toggleEditBinding(idx)"
-            class="text-slate-500 hover:text-emerald-300 p-0.5 rounded hover:bg-slate-800 transition cursor-pointer"
-            :title="`Configure ${binding.topic}`"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-              <path
-                fill-rule="evenodd"
-                d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            @click.stop="removeBinding(idx)"
-            class="text-slate-500 hover:text-rose-400 p-0.5 rounded transition cursor-pointer hover:bg-rose-950/40"
-            :title="`Remove ${binding.topic} from room`"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
-              <path
-                fill-rule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clip-rule="evenodd"
-              />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Inline Configuration Popover -->
-        <div
-          v-if="editingIndex === idx"
-          ref="editorRef"
-          @click.stop
-          class="absolute left-0 mt-2 w-80 sm:w-[26rem] bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-50 p-4 flex flex-col gap-3.5"
-        >
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-slate-100 truncate">
-                {{ getSwitchDisplayName(binding) }}
-              </div>
-              <div class="text-[10px] font-mono text-slate-500 truncate">
-                {{ binding.topic }}
-              </div>
-            </div>
+          <div class="flex items-center gap-1 ml-auto sm:ml-0 shrink-0">
             <button
               type="button"
-              @click="editingIndex = null"
-              class="text-slate-400 hover:text-slate-200 text-sm cursor-pointer"
+              @click.stop="toggleEditBinding(idx)"
+              class="text-slate-500 hover:text-emerald-300 p-0.5 rounded hover:bg-slate-800 transition cursor-pointer"
+              :title="`Configure ${binding.topic}`"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              @click.stop="removeBinding(idx)"
+              class="text-slate-500 hover:text-rose-400 p-0.5 rounded transition cursor-pointer hover:bg-rose-950/40"
+              :title="`Remove ${binding.topic} from room`"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Responsive Inline Configuration Panel -->
+    <div
+      v-if="editingBinding && editingIndex !== null"
+      ref="editorRef"
+      @click.stop
+      class="w-full bg-slate-950/90 border border-emerald-700/60 rounded-xl shadow-xl p-3.5 sm:p-4 flex flex-col gap-3.5 min-w-0"
+    >
+      <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-slate-100 truncate">
+            {{ getSwitchDisplayName(editingBinding) }}
+          </div>
+          <div class="text-[10px] font-mono text-slate-500 truncate">
+            {{ editingBinding.topic }}
+          </div>
+        </div>
+        <button
+          type="button"
+          @click="editingIndex = null"
+          class="text-slate-400 hover:text-slate-200 text-sm cursor-pointer shrink-0"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Profile Selector -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          Device Profile
+        </label>
+        <select
+          :value="editingBinding.profile"
+          @change="updateBinding(editingIndex, { profile: ($event.target as HTMLSelectElement).value as Z2mSwitchProfile })"
+          class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+        >
+          <option v-for="prof in PROFILE_OPTIONS" :key="prof.value" :value="prof.value">
+            {{ prof.label }}
+          </option>
+        </select>
+
+        <!-- Read-only Active Mapping Summary -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2 flex flex-col gap-1">
+          <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Active Button Mappings
+          </span>
+          <div v-if="getEffectiveMappings(editingBinding).length === 0" class="text-[11px] text-slate-500 italic">
+            No mappings configured yet. Add custom action overrides below.
+          </div>
+          <div v-else class="flex flex-wrap gap-1">
+            <span
+              v-for="[act, op] in getEffectiveMappings(editingBinding)"
+              :key="act"
+              class="text-[10px] font-mono bg-slate-950 border border-slate-800 text-slate-300 px-1.5 py-0.5 rounded break-all"
+            >
+              {{ act }} &rarr; <span class="text-emerald-300">{{ op }}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Numeric Dimming Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="flex flex-col gap-1">
+          <label :for="`step-${editingIndex}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Click Step (%)
+          </label>
+          <input
+            :id="`step-${editingIndex}`"
+            type="number"
+            min="1"
+            max="50"
+            :value="editingBinding.step ?? 10"
+            @input="updateNumericField(editingIndex, 'step', ($event.target as HTMLInputElement).value, 1, 50)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label :for="`hold-rate-${editingIndex}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Hold Speed (%/s)
+          </label>
+          <input
+            :id="`hold-rate-${editingIndex}`"
+            type="number"
+            min="5"
+            max="50"
+            :value="editingBinding.hold_rate ?? 20"
+            @input="updateNumericField(editingIndex, 'hold_rate', ($event.target as HTMLInputElement).value, 5, 50)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label :for="`min-hold-${editingIndex}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+            Hold Dim Floor (%)
+          </label>
+          <input
+            :id="`min-hold-${editingIndex}`"
+            type="number"
+            min="0"
+            max="20"
+            :value="editingBinding.min_hold_brightness ?? 1"
+            @input="updateNumericField(editingIndex, 'min_hold_brightness', ($event.target as HTMLInputElement).value, 0, 20)"
+            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+      </div>
+      <p class="text-[10px] text-slate-400 -mt-2">
+        Hold Dim Floor: <code class="text-slate-300">0%</code> turns lights off when dimmed all the way down; <code class="text-slate-300">1–20%</code> clamps at the lowest dim level.
+      </p>
+
+      <!-- Companion Rooms Multi-select -->
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+          Companion Rooms (Optional)
+        </label>
+        <div v-if="siblingPrograms.length === 0" class="text-[11px] text-slate-500 italic">
+          Add another room to enable companion-room long-press controls.
+        </div>
+        <div v-else class="flex flex-wrap gap-1.5">
+          <button
+            v-for="progName in siblingPrograms"
+            :key="progName"
+            type="button"
+            @click="toggleCompanion(editingIndex, progName)"
+            :class="[
+              'text-[11px] px-2 py-0.5 rounded-full border transition cursor-pointer font-mono',
+              isCompanionSelected(editingBinding, progName)
+                ? 'bg-indigo-600 border-indigo-500 text-white'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200',
+            ]"
+          >
+            {{ progName }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Custom Action Overrides -->
+      <div class="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
+        <button
+          type="button"
+          @click="showOverrides = !showOverrides"
+          class="flex items-center justify-between text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
+        >
+          <span>
+            Custom Action Overrides
+            <span
+              v-if="editingBinding.actions && Object.keys(editingBinding.actions).length > 0"
+              class="text-[10px] font-mono text-emerald-400 ml-1"
+            >
+              ({{ Object.keys(editingBinding.actions).length }})
+            </span>
+          </span>
+          <span class="text-[10px] text-slate-400">{{ showOverrides ? '▲' : '▼' }}</span>
+        </button>
+
+        <div v-if="showOverrides" class="flex flex-col gap-2">
+          <div
+            v-for="[actKey, opVal] in Object.entries(editingBinding.actions ?? {})"
+            :key="actKey"
+            class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0"
+          >
+            <span class="flex-1 min-w-0 text-[11px] font-mono bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 truncate">
+              {{ actKey }}
+            </span>
+            <select
+              :value="opVal"
+              @change="setActionOverride(editingIndex, actKey, ($event.target as HTMLSelectElement).value as Z2mSwitchOperation)"
+              class="min-w-0 max-w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
+            >
+              <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
+            </select>
+            <button
+              type="button"
+              @click="removeActionOverride(editingIndex, actKey)"
+              class="text-slate-500 hover:text-rose-400 px-1 text-xs cursor-pointer shrink-0"
+              :title="`Remove override ${actKey}`"
             >
               &times;
             </button>
           </div>
 
-          <!-- Profile Selector -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-              Device Profile
-            </label>
-            <select
-              :value="binding.profile"
-              @change="updateBinding(idx, { profile: ($event.target as HTMLSelectElement).value as Z2mSwitchProfile })"
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
-            >
-              <option v-for="prof in PROFILE_OPTIONS" :key="prof.value" :value="prof.value">
-                {{ prof.label }}
-              </option>
-            </select>
-
-            <!-- Read-only Active Mapping Summary -->
-            <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2 flex flex-col gap-1">
-              <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Active Button Mappings
-              </span>
-              <div v-if="getEffectiveMappings(binding).length === 0" class="text-[11px] text-slate-500 italic">
-                No mappings configured yet. Add custom action overrides below.
-              </div>
-              <div v-else class="flex flex-wrap gap-1">
-                <span
-                  v-for="[act, op] in getEffectiveMappings(binding)"
-                  :key="act"
-                  class="text-[10px] font-mono bg-slate-900 border border-slate-800 text-slate-300 px-1.5 py-0.5 rounded"
-                >
-                  {{ act }} &rarr; <span class="text-emerald-300">{{ op }}</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Numeric Dimming Controls -->
-          <div class="grid grid-cols-3 gap-2">
-            <div class="flex flex-col gap-1">
-              <label :for="`step-${idx}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Click Step (%)
-              </label>
-              <input
-                :id="`step-${idx}`"
-                type="number"
-                min="1"
-                max="50"
-                :value="binding.step ?? 10"
-                @input="updateNumericField(idx, 'step', ($event.target as HTMLInputElement).value, 1, 50)"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <label :for="`hold-rate-${idx}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Hold Speed (%/s)
-              </label>
-              <input
-                :id="`hold-rate-${idx}`"
-                type="number"
-                min="5"
-                max="50"
-                :value="binding.hold_rate ?? 20"
-                @input="updateNumericField(idx, 'hold_rate', ($event.target as HTMLInputElement).value, 5, 50)"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <div class="flex flex-col gap-1">
-              <label :for="`min-hold-${idx}`" class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Hold Dim Floor (%)
-              </label>
-              <input
-                :id="`min-hold-${idx}`"
-                type="number"
-                min="0"
-                max="20"
-                :value="binding.min_hold_brightness ?? 1"
-                @input="updateNumericField(idx, 'min_hold_brightness', ($event.target as HTMLInputElement).value, 0, 20)"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-slate-100 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
-          <p class="text-[10px] text-slate-400 -mt-2">
-            Hold Dim Floor: <code class="text-slate-300">0%</code> turns lights off when dimmed all the way down; <code class="text-slate-300">1–20%</code> clamps at the lowest dim level.
-          </p>
-
-          <!-- Companion Rooms Multi-select -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-              Companion Rooms (Optional)
-            </label>
-            <div v-if="siblingPrograms.length === 0" class="text-[11px] text-slate-500 italic">
-              Add another room to enable companion-room long-press controls.
-            </div>
-            <div v-else class="flex flex-wrap gap-1.5">
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+            <input
+              v-model="newOverrideAction"
+              @keydown.enter.prevent="addActionOverride(editingIndex)"
+              type="text"
+              placeholder="arrow_right_hold"
+              class="flex-1 min-w-[120px] bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+            />
+            <div class="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
+              <select
+                v-model="newOverrideOperation"
+                aria-label="Override operation"
+                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
+              >
+                <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
+              </select>
               <button
-                v-for="progName in siblingPrograms"
-                :key="progName"
                 type="button"
-                @click="toggleCompanion(idx, progName)"
-                :class="[
-                  'text-[11px] px-2 py-0.5 rounded-full border transition cursor-pointer font-mono',
-                  isCompanionSelected(binding, progName)
-                    ? 'bg-indigo-600 border-indigo-500 text-white'
-                    : 'bg-slate-950 border-slate-700 text-slate-400 hover:text-slate-200',
-                ]"
+                @click="addActionOverride(editingIndex)"
+                :disabled="!newOverrideAction.trim()"
+                class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-[11px] font-semibold cursor-pointer"
               >
-                {{ progName }}
+                +
               </button>
-            </div>
-          </div>
-
-          <!-- Collapsible Custom Action Overrides -->
-          <div class="border-t border-slate-800 pt-2.5 flex flex-col gap-2">
-            <button
-              type="button"
-              @click="showOverrides = !showOverrides"
-              class="flex items-center justify-between text-[11px] font-semibold text-slate-300 hover:text-white cursor-pointer"
-            >
-              <span>
-                Custom Action Overrides
-                <span
-                  v-if="binding.actions && Object.keys(binding.actions).length > 0"
-                  class="text-[10px] font-mono text-emerald-400 ml-1"
-                >
-                  ({{ Object.keys(binding.actions).length }})
-                </span>
-              </span>
-              <span class="text-[10px] text-slate-400">{{ showOverrides ? '▲' : '▼' }}</span>
-            </button>
-
-            <div v-if="showOverrides" class="flex flex-col gap-2">
-              <div
-                v-for="[actKey, opVal] in Object.entries(binding.actions ?? {})"
-                :key="actKey"
-                class="flex items-center gap-1.5"
-              >
-                <span class="flex-1 text-[11px] font-mono bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-200 truncate">
-                  {{ actKey }}
-                </span>
-                <select
-                  :value="opVal"
-                  @change="setActionOverride(idx, actKey, ($event.target as HTMLSelectElement).value as Z2mSwitchOperation)"
-                  class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
-                >
-                  <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
-                </select>
-                <button
-                  type="button"
-                  @click="removeActionOverride(idx, actKey)"
-                  class="text-slate-500 hover:text-rose-400 px-1 text-xs cursor-pointer"
-                  :title="`Remove override ${actKey}`"
-                >
-                  &times;
-                </button>
-              </div>
-
-              <div class="flex items-center gap-1.5">
-                <input
-                  v-model="newOverrideAction"
-                  @keydown.enter.prevent="addActionOverride(idx)"
-                  type="text"
-                  placeholder="arrow_right_hold"
-                  class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
-                />
-                <select
-                  v-model="newOverrideOperation"
-                  aria-label="Override operation"
-                  class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
-                >
-                  <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
-                </select>
-                <button
-                  type="button"
-                  @click="addActionOverride(idx)"
-                  :disabled="!newOverrideAction.trim()"
-                  class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-[11px] font-semibold cursor-pointer"
-                >
-                  +
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -559,6 +563,9 @@ const selectedAreaId = ref<string | null>(null)
 const manualTopic = ref('')
 const manualProfile = ref<Z2mSwitchProfile>('custom')
 const editingIndex = ref<number | null>(null)
+const editingBinding = computed(() =>
+  editingIndex.value !== null ? bindings.value[editingIndex.value] ?? null : null,
+)
 const showOverrides = ref(false)
 const newOverrideAction = ref('')
 const newOverrideOperation = ref<Z2mSwitchOperation>('resume_schedule')

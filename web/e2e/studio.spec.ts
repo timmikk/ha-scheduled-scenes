@@ -42,4 +42,31 @@ test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
     // Verify time text shows 12:00
     await expect(page.locator('text=12:00').first()).toBeVisible()
   })
+
+  test('mobile viewport renders switch controls without horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/')
+
+    const assertNoHorizontalOverflow = async () => {
+      const dims = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(dims.scrollWidth).toBeLessThanOrEqual(dims.clientWidth)
+    }
+
+    await expect(page.locator('text=Z2M Switches')).toBeVisible()
+    await assertNoHorizontalOverflow()
+
+    // Open "+ Add Z2M Switch" popover and verify it fits within the mobile viewport
+    await page.locator('button:has-text("+ Add Z2M Switch")').click()
+    await expect(page.locator('text=Select Zigbee2MQTT Switch')).toBeVisible()
+    await assertNoHorizontalOverflow()
+
+    // Close popover and open inline switch configuration panel
+    await page.locator('button:has-text("+ Add Z2M Switch")').click()
+    await page.locator('button:has-text("Living Room Wall Dimmer")').first().click()
+    await expect(page.locator('text=Hold Dim Floor (%)')).toBeVisible()
+    await assertNoHorizontalOverflow()
+  })
 })

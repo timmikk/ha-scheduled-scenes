@@ -1,10 +1,10 @@
 <template>
-  <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+  <div class="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans overflow-x-clip">
     <div v-if="saveError || saveSuccess" role="status" class="fixed top-20 right-5 z-50 max-w-md rounded-lg border px-4 py-3 text-sm shadow-xl" :class="saveError ? 'border-rose-700 bg-rose-950 text-rose-200' : 'border-emerald-700 bg-emerald-950 text-emerald-200'">
       {{ saveError || 'Configuration applied to Home Assistant.' }}
     </div>
     <!-- Top Navigation Bar -->
-    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between flex-wrap gap-4">
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40 px-4 sm:px-6 py-3.5 flex items-center justify-between flex-wrap gap-3 sm:gap-4">
       <div class="flex items-center gap-3">
         <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md shadow-indigo-500/20">
           🌅
@@ -23,9 +23,9 @@
       </div>
 
       <!-- Center: Navigation Switcher (Rooms vs. Global Dim-to-Warm Module) -->
-      <div class="flex items-center gap-2 bg-slate-950/80 border border-slate-800 p-1 rounded-xl">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-950/80 border border-slate-800 p-1 rounded-xl max-w-full">
         <!-- Room Switcher Tabs -->
-        <div class="flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-1">
           <button
             v-for="(prog, idx) in config.programs"
             :key="prog.name"
@@ -50,7 +50,7 @@
           </button>
         </div>
 
-        <div class="h-4 w-px bg-slate-800 mx-1"></div>
+        <div class="hidden sm:block h-4 w-px bg-slate-800 mx-1"></div>
 
         <!-- Global Dim-to-Warm Module Tab -->
         <button
@@ -107,7 +107,7 @@
     </header>
 
     <!-- Main Workspace Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-6 flex flex-col gap-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 min-w-0">
       <!-- VIEW 1: Standalone Global Dim-to-Warm Module -->
       <div v-if="activeView === 'dim_to_warm'" class="flex flex-col gap-6">
         <DimToWarmManager
@@ -165,7 +165,7 @@
           </div>
 
           <!-- Room Fixtures & Z2M Switches Manager -->
-          <div class="flex-1 min-w-[280px] flex flex-col gap-4">
+          <div class="flex-1 min-w-0 w-full flex flex-col gap-4">
             <RoomLightManager
               v-model="currentProgram.lights"
               :room-name="currentProgram.name"
