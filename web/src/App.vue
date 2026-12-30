@@ -164,14 +164,22 @@
             </div>
           </div>
 
-          <!-- Room Fixtures Manager -->
-          <div class="flex-1 min-w-[280px]">
+          <!-- Room Fixtures & Z2M Switches Manager -->
+          <div class="flex-1 min-w-[280px] flex flex-col gap-4">
             <RoomLightManager
               v-model="currentProgram.lights"
               :room-name="currentProgram.name"
               :curves="config.curves"
               @open-light-dtw="openContextualDtw"
             />
+            <div class="border-t border-slate-800/80 pt-3">
+              <RoomSwitchManager
+                :model-value="currentProgram.z2m_switches ?? []"
+                :room-name="currentProgram.name"
+                :available-programs="config.programs.map((p) => p.name)"
+                @update:model-value="currentProgram.z2m_switches = $event"
+              />
+            </div>
           </div>
         </div>
 
@@ -257,6 +265,7 @@ import ScrubSimulator from './components/ScrubSimulator.vue'
 import CurveEditor from './components/CurveEditor.vue'
 import YamlViewer from './components/YamlViewer.vue'
 import RoomLightManager from './components/RoomLightManager.vue'
+import RoomSwitchManager from './components/RoomSwitchManager.vue'
 import DimToWarmManager from './components/DimToWarmManager.vue'
 
 const config = ref<ScheduledScenesConfig>(JSON.parse(JSON.stringify(INITIAL_CONFIG)))
@@ -403,6 +412,7 @@ function addNewProgram() {
     lights: defaultLights,
     transition_time: 120,
     transition_interval: 60,
+    z2m_switches: [],
     schedule: [
       { id: 's1', time: '07:00', brightness: 30, temp: 2200 },
       { id: 's2', time: '09:00', brightness: 100, temp: 4000 },

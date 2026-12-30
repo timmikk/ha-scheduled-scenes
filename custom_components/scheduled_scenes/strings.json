@@ -15,13 +15,17 @@
           "disable_when_lights_off": "Disable schedule when all lights turn off",
           "allow_turn_on_if_any_on": "Allow turning on lights if any light is on",
           "schedule": "Schedule Curve (YAML)",
-          "curves": "Dim-to-Warm Curves (YAML, optional)"
+          "curves": "Dim-to-Warm Curves (YAML, optional)",
+          "brightness_curves": "Brightness Distribution Curves (YAML, optional)",
+          "z2m_switches": "Zigbee2MQTT Switch Bindings (YAML, optional)"
         }
       }
     },
     "error": {
       "invalid_schedule": "The schedule must be valid YAML with at least one schedule step.",
-      "invalid_curves": "Curves configuration must be valid YAML."
+      "invalid_curves": "Curves configuration must be valid YAML.",
+      "invalid_brightness_curves": "Brightness curves configuration must be valid YAML.",
+      "invalid_z2m_switches": "Zigbee2MQTT switch bindings must be valid YAML with non-wildcard topics and valid profiles/options."
     },
     "abort": {
       "already_configured": "A room with this name is already configured."
@@ -42,13 +46,17 @@
           "disable_when_lights_off": "Disable schedule when all lights turn off",
           "allow_turn_on_if_any_on": "Allow turning on lights if any light is on",
           "schedule": "Schedule Curve (YAML)",
-          "curves": "Dim-to-Warm Curves (YAML, optional)"
+          "curves": "Dim-to-Warm Curves (YAML, optional)",
+          "brightness_curves": "Brightness Distribution Curves (YAML, optional)",
+          "z2m_switches": "Zigbee2MQTT Switch Bindings (YAML, optional)"
         }
       }
     },
     "error": {
       "invalid_schedule": "The schedule must be valid YAML with at least one schedule step.",
-      "invalid_curves": "Curves configuration must be valid YAML."
+      "invalid_curves": "Curves configuration must be valid YAML.",
+      "invalid_brightness_curves": "Brightness curves configuration must be valid YAML.",
+      "invalid_z2m_switches": "Zigbee2MQTT switch bindings must be valid YAML with non-wildcard topics and valid profiles/options."
     }
   }
 }

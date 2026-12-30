@@ -1,6 +1,9 @@
 {
   "domain": "scheduled_scenes",
   "name": "Dynamic scheduled scenes and circadian lighting for Home Assistant",
+  "after_dependencies": [
+    "mqtt"
+  ],
   "codeowners": [
     "@timmikk"
   ],

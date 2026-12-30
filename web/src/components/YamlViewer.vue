@@ -86,7 +86,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { dump, load } from 'js-yaml'
-import type { ScheduledScenesConfig } from '../types'
+import type { ScheduledScenesConfig, Z2mSwitchBinding, Z2mSwitchProfile } from '../types'
 
 const props = defineProps<{
   config: ScheduledScenesConfig
@@ -128,7 +128,7 @@ const yamlOutput = computed(() => {
 
   // 3. Export programs
   exportData.programs = props.config.programs.map((p) => {
-    return {
+    const progOut: Record<string, any> = {
       name: p.name,
       lights: p.lights,
       transition_time: p.transition_time,
@@ -136,16 +136,39 @@ const yamlOutput = computed(() => {
       enable_when_light_turn_on: p.enable_when_light_turn_on,
       disable_when_lights_off: p.disable_when_lights_off,
       allow_turn_on_if_any_on: p.allow_turn_on_if_any_on,
-      schedule: p.schedule.map((s) => {
-        const stepOut: any = {
-          time: s.time,
-          brightness: s.brightness,
-        }
-        if (s.temp !== undefined) stepOut.temp = s.temp
-        if (s.lights && Object.keys(s.lights).length > 0) stepOut.lights = s.lights
-        return stepOut
-      }),
     }
+    if (p.z2m_switches && p.z2m_switches.length > 0) {
+      progOut.z2m_switches = p.z2m_switches.map((sw) => {
+        const swOut: Record<string, any> = {
+          topic: sw.topic,
+          profile: sw.profile,
+        }
+        if (sw.name) swOut.name = sw.name
+        if (sw.device_id) swOut.device_id = sw.device_id
+        if (sw.step !== undefined) swOut.step = sw.step
+        if (sw.hold_rate !== undefined) swOut.hold_rate = sw.hold_rate
+        if (sw.min_hold_brightness !== undefined) {
+          swOut.min_hold_brightness = sw.min_hold_brightness
+        }
+        if (sw.companion_programs && sw.companion_programs.length > 0) {
+          swOut.companion_programs = sw.companion_programs
+        }
+        if (sw.actions && Object.keys(sw.actions).length > 0) {
+          swOut.actions = sw.actions
+        }
+        return swOut
+      })
+    }
+    progOut.schedule = p.schedule.map((s) => {
+      const stepOut: any = {
+        time: s.time,
+        brightness: s.brightness,
+      }
+      if (s.temp !== undefined) stepOut.temp = s.temp
+      if (s.lights && Object.keys(s.lights).length > 0) stepOut.lights = s.lights
+      return stepOut
+    })
+    return progOut
   })
 
   return dump({ scheduled_scenes: exportData }, { indent: 2, lineWidth: -1 })
@@ -204,6 +227,27 @@ function handleImport() {
       enable_when_light_turn_on: p.enable_when_light_turn_on ?? true,
       disable_when_lights_off: p.disable_when_lights_off ?? false,
       allow_turn_on_if_any_on: p.allow_turn_on_if_any_on ?? true,
+      z2m_switches: Array.isArray(p.z2m_switches)
+        ? p.z2m_switches.map((sw: any): Z2mSwitchBinding => {
+            const binding: Z2mSwitchBinding = {
+              topic: String(sw.topic ?? ''),
+              profile: (sw.profile || 'custom') as Z2mSwitchProfile,
+              step: sw.step !== undefined ? Number(sw.step) : 10,
+              hold_rate: sw.hold_rate !== undefined ? Number(sw.hold_rate) : 20,
+              min_hold_brightness:
+                sw.min_hold_brightness !== undefined ? Number(sw.min_hold_brightness) : 1,
+              companion_programs: Array.isArray(sw.companion_programs)
+                ? sw.companion_programs.map(String)
+                : [],
+            }
+            if (sw.name) binding.name = String(sw.name)
+            if (sw.device_id) binding.device_id = String(sw.device_id)
+            if (sw.actions && typeof sw.actions === 'object') {
+              binding.actions = { ...sw.actions }
+            }
+            return binding
+          })
+        : [],
       schedule: (p.schedule || []).map((s: any, sIdx: number) => ({
         id: `imported-${Date.now()}-${sIdx}`,
         time: s.time,

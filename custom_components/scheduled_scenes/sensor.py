@@ -81,6 +81,7 @@ class ScheduledSceneSensor(SensorEntity):
             "manual_brightness": self.program.manual_brightness,
             "current_brightness": self.program.get_current_room_brightness(),
             "last_command": self.program.last_command,
+            "z2m_switches": [binding.topic for binding in self.program.z2m_switches],
         }
         t = self.program.current_transition
         if t is not None:

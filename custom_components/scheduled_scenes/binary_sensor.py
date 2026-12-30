@@ -158,6 +158,7 @@ class ScheduledSceneProblemBinarySensor(BinarySensorEntity):
             "last_error": self.program.last_error,
             "last_error_timestamp": ts.isoformat() if ts is not None else None,
             "error_count": self.program.error_count,
+            "z2m_error": self.program.z2m_error,
         }
 
     async def async_added_to_hass(self) -> None:

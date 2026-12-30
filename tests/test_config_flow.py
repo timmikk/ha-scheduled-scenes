@@ -18,6 +18,7 @@ from custom_components.scheduled_scenes.const import (
     CONF_TRANSITION_TIME,
     CONF_TRANSITION_TIME_ON,
     CONF_TRANSITION_TIME_ON_LIGHT_TURN_ON,
+    CONF_Z2M_SWITCHES,
     DOMAIN,
 )
 
@@ -278,3 +279,95 @@ async def test_config_flow_empty_string_or_list_schedule(hass: HomeAssistant) ->
     )
     assert result2["type"] is FlowResultType.FORM
     assert result2["errors"][CONF_SCHEDULE] == "invalid_schedule"
+
+
+async def test_config_flow_with_valid_and_invalid_z2m_switches(
+    hass: HomeAssistant,
+) -> None:
+    """Config flow validates z2m_switches YAML and rejects invalid wildcards/bounds."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+    bad_result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_NAME: "hallway",
+            CONF_LIGHTS: ["light.hallway"],
+            CONF_SCHEDULE: "- time: '08:00'\n  brightness: 80\n",
+            CONF_Z2M_SWITCHES: "- topic: 'zigbee2mqtt/+'\n  profile: hue_dimmer\n",
+        },
+    )
+    assert bad_result["type"] is FlowResultType.FORM
+    assert bad_result["errors"][CONF_Z2M_SWITCHES] == "invalid_z2m_switches"
+
+    good_result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_NAME: "hallway",
+            CONF_LIGHTS: ["light.hallway"],
+            CONF_SCHEDULE: "- time: '08:00'\n  brightness: 80\n",
+            CONF_Z2M_SWITCHES: (
+                "- topic: zigbee2mqtt/hall_switch\n"
+                "  profile: ikea_2button\n"
+                "  min_hold_brightness: 2\n"
+            ),
+        },
+    )
+    assert good_result["type"] is FlowResultType.CREATE_ENTRY
+    assert good_result["data"][CONF_Z2M_SWITCHES] == [
+        {
+            "topic": "zigbee2mqtt/hall_switch",
+            "profile": "ikea_2button",
+            "step": 10,
+            "hold_rate": 20.0,
+            "min_hold_brightness": 2,
+        }
+    ]
+
+
+async def test_options_flow_updates_z2m_switches(hass: HomeAssistant) -> None:
+    """Options flow pre-populates and updates z2m_switches YAML."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Office",
+        data={
+            CONF_NAME: "office",
+            CONF_LIGHTS: ["light.office"],
+            CONF_SCHEDULE: [{"time": "08:00", "brightness": 100, "temp": 3000}],
+            CONF_Z2M_SWITCHES: [
+                {"topic": "zigbee2mqtt/office_remote", "profile": "ikea_5button"}
+            ],
+        },
+        unique_id="office",
+    )
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+
+    result2 = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={
+            CONF_LIGHTS: ["light.office"],
+            CONF_SCHEDULE: "- time: '08:00'\n  brightness: 100\n",
+            CONF_Z2M_SWITCHES: (
+                "- topic: zigbee2mqtt/office_remote\n"
+                "  profile: ikea_5button\n"
+                "  min_hold_brightness: 0\n"
+                "  companion_programs: [living_room]\n"
+            ),
+            CONF_TRANSITION_TIME: 60,
+            CONF_TRANSITION_INTERVAL: 60,
+            CONF_TRANSITION_TIME_ON_LIGHT_TURN_ON: 0.2,
+            CONF_TRANSITION_TIME_ON: 0.3,
+            CONF_ENABLE_WHEN_LIGHT_TURN_ON: False,
+            CONF_DISABLE_WHEN_LIGHTS_OFF: True,
+            CONF_ALLOW_TURN_ON_IF_ANY_ON: False,
+        },
+    )
+    assert result2["type"] is FlowResultType.CREATE_ENTRY
+    assert result2["data"][CONF_Z2M_SWITCHES][0]["min_hold_brightness"] == 0
+    assert result2["data"][CONF_Z2M_SWITCHES][0]["companion_programs"] == [
+        "living_room"
+    ]

@@ -1,4 +1,4 @@
-import type { ScheduledScenesConfig } from '../types'
+import type { DiscoveredZ2mSwitch, ScheduledScenesConfig } from '../types'
 
 type Hass = {
   states: Record<string, { entity_id: string; attributes: Record<string, unknown>; state: string }>
@@ -41,5 +41,16 @@ export const haBridge = {
       type: 'scheduled_scenes/config/save',
       ...config,
     })
+  },
+
+  async listZ2mSwitches(): Promise<DiscoveredZ2mSwitch[]> {
+    const hass = findHass()
+    if (!hass) throw new Error('Home Assistant connection is not available')
+    const response = await hass.callWS<
+      { switches?: DiscoveredZ2mSwitch[] } | DiscoveredZ2mSwitch[]
+    >({
+      type: 'scheduled_scenes/z2m_switches/list',
+    })
+    return Array.isArray(response) ? response : (response.switches ?? [])
   },
 }

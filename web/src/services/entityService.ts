@@ -1,6 +1,6 @@
-import type { HAArea, HALightEntity } from '../types'
+import type { DiscoveredZ2mSwitch, HAArea, HALightEntity } from '../types'
 import { ref } from 'vue'
-import { MOCK_AREAS, MOCK_LIGHTS } from '../mock/data'
+import { MOCK_AREAS, MOCK_LIGHTS, MOCK_Z2M_SWITCHES } from '../mock/data'
 import { haBridge } from './haBridge'
 
 export interface EntityProvider {
@@ -9,11 +9,14 @@ export interface EntityProvider {
   getAllAreas(): HAArea[]
   getLightsByArea(areaId: string): HALightEntity[]
   searchLights(query: string): HALightEntity[]
+  getAllZ2mSwitches(): DiscoveredZ2mSwitch[]
+  getZ2mSwitchByTopic(topic: string): DiscoveredZ2mSwitch | undefined
 }
 
 class MockEntityService implements EntityProvider {
   private lights: HALightEntity[] = MOCK_LIGHTS
   private areas: HAArea[] = MOCK_AREAS
+  private z2mSwitches: DiscoveredZ2mSwitch[] = MOCK_Z2M_SWITCHES
   private revision = ref(0)
 
   getAllLights(): HALightEntity[] {
@@ -53,9 +56,23 @@ class MockEntityService implements EntityProvider {
     return light?.name || entityId.replace(/^light\./, '').replace(/_/g, ' ')
   }
 
+  getAllZ2mSwitches(): DiscoveredZ2mSwitch[] {
+    this.revision.value
+    return [...this.z2mSwitches]
+  }
+
+  getZ2mSwitchByTopic(topic: string): DiscoveredZ2mSwitch | undefined {
+    this.revision.value
+    return this.z2mSwitches.find((sw) => sw.topic === topic)
+  }
+
   refreshFromHomeAssistant(): void {
     const hass = haBridge.connection()
     if (!hass) return
+    void haBridge.listZ2mSwitches().then((switches) => {
+      this.z2mSwitches = switches
+      this.revision.value += 1
+    }).catch((error: unknown) => console.warn('Unable to load Zigbee2MQTT switches', error))
     const areaByEntity = new Map<string, { id: string; name: string }>()
     // Home Assistant exposes area assignments in entity registry; states remain
     // useful even when an entity has not been assigned to an area.

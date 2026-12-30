@@ -17,12 +17,6 @@ are read straight from the file. Entries are grouped by Category (fixed order fr
 
 ## Features
 
-- [ ] **#19 native Zigbee2MQTT button bindings** — Add native Zigbee2MQTT
-  wall-switch and remote bindings with device profiles, configurable
-  hold-dimming, optional companion-room controls, and Sidebar Studio
-  configuration `tasks/19-feature-z2m-button-bindings.md`
-  **Status:** pending | **Priority:** high | **Size:** L | **Mode:** auto | **Host:** all
-
 - [ ] **#15 multi curve brightness editor** — Allow viewing and editing multiple
   room brightness distribution curves simultaneously with toggle visibility
   selector `tasks/15-feature-multi-curve-brightness-editor.md`

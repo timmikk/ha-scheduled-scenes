@@ -1,0 +1,122 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import RoomSwitchManager from './RoomSwitchManager.vue'
+import type { Z2mSwitchBinding } from '../types'
+
+describe('RoomSwitchManager.vue', () => {
+  const initialBinding: Z2mSwitchBinding = {
+    topic: 'zigbee2mqtt/living_room_wall_dimmer',
+    profile: 'hue_dimmer',
+    name: 'Living Room Wall Dimmer',
+    step: 10,
+    hold_rate: 20,
+    min_hold_brightness: 1,
+    companion_programs: [],
+  }
+
+  it('adds a discovered Z2M switch from the popover', async () => {
+    const wrapper = mount(RoomSwitchManager, {
+      props: {
+        modelValue: [],
+        roomName: 'living_room',
+        availablePrograms: ['living_room', 'kitchen'],
+      },
+    })
+
+    const addTrigger = wrapper.findAll('button').find((b) => b.text().includes('+ Add Z2M Switch'))
+    expect(addTrigger).toBeDefined()
+    await addTrigger!.trigger('click')
+
+    const livingSwitchBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Living Room Wall Dimmer'))
+    expect(livingSwitchBtn).toBeDefined()
+    await livingSwitchBtn!.trigger('click')
+
+    const emitted = wrapper.emitted('update:modelValue')
+    expect(emitted).toBeTruthy()
+    const updated = emitted![0][0] as Z2mSwitchBinding[]
+    expect(updated).toHaveLength(1)
+    expect(updated[0].topic).toBe('zigbee2mqtt/living_room_wall_dimmer')
+    expect(updated[0].profile).toBe('hue_dimmer')
+    expect(updated[0].min_hold_brightness).toBe(1)
+  })
+
+  it('validates and rejects wildcard MQTT topics in manual entry', async () => {
+    const wrapper = mount(RoomSwitchManager, {
+      props: {
+        modelValue: [],
+        roomName: 'hallway',
+        availablePrograms: ['hallway', 'living_room'],
+      },
+    })
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+ Add Z2M Switch'))!
+      .trigger('click')
+
+    const topicInput = wrapper.find('input[placeholder="zigbee2mqtt/hallway_switch"]')
+    await topicInput.setValue('zigbee2mqtt/#')
+    expect(wrapper.text()).toContain('MQTT wildcards (+ and #) are not allowed.')
+
+    const addBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Add')
+    expect(addBtn?.attributes('disabled')).toBeDefined()
+
+    await topicInput.setValue('zigbee2mqtt/custom_hall_switch')
+    await addBtn!.trigger('click')
+
+    const emitted = wrapper.emitted('update:modelValue')
+    expect(emitted).toBeTruthy()
+    expect((emitted![0][0] as Z2mSwitchBinding[])[0].topic).toBe('zigbee2mqtt/custom_hall_switch')
+  })
+
+  it('edits min_hold_brightness, companion rooms, custom overrides, and removes switches', async () => {
+    const wrapper = mount(RoomSwitchManager, {
+      props: {
+        modelValue: [initialBinding],
+        roomName: 'living_room',
+        availablePrograms: ['living_room', 'kitchen', 'hallway'],
+      },
+    })
+
+    // Open inline configuration popover
+    const chipBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Living Room Wall Dimmer'))
+    await chipBtn!.trigger('click')
+
+    // Update Hold Dim Floor (%) to 5
+    const minHoldInput = wrapper.find('#min-hold-0')
+    await minHoldInput.setValue('5')
+    let lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit[0].min_hold_brightness).toBe(5)
+
+    // Companion rooms should list siblings (kitchen, hallway) and exclude living_room
+    const kitchenPill = wrapper.findAll('button').find((b) => b.text().trim() === 'kitchen')
+    expect(kitchenPill).toBeDefined()
+    expect(wrapper.findAll('button').find((b) => b.text().trim() === 'living_room')).toBeUndefined()
+    await kitchenPill!.trigger('click')
+    lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit[0].companion_programs).toEqual(['kitchen'])
+
+    // Expand Custom Action Overrides and add an override
+    const overridesToggle = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Custom Action Overrides'))
+    await overridesToggle!.trigger('click')
+
+    const actionInput = wrapper.find('input[placeholder="arrow_right_hold"]')
+    await actionInput.setValue('double-press')
+    const addOverrideBtn = wrapper.findAll('button').find((b) => b.text().trim() === '+')
+    await addOverrideBtn!.trigger('click')
+    lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit[0].actions).toEqual({ double_press: 'resume_schedule' })
+
+    // Remove the switch binding
+    const removeBtn = wrapper.find('button[title="Remove zigbee2mqtt/living_room_wall_dimmer from room"]')
+    await removeBtn.trigger('click')
+    lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit).toEqual([])
+  })
+})

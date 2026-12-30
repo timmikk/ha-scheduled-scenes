@@ -36,6 +36,7 @@ from .const import (
     CONF_TRANSITION_TIME,
     CONF_TRANSITION_TIME_ON,
     CONF_TRANSITION_TIME_ON_LIGHT_TURN_ON,
+    CONF_Z2M_SWITCHES,
     DEFAULT_ALLOW_TURN_ON_IF_ANY_ON,
     DEFAULT_DISABLE_WHEN_LIGHTS_OFF,
     DEFAULT_ENABLE_WHEN_LIGHT_TURN_ON,
@@ -56,6 +57,7 @@ from .const import (
 )
 from .coordinator import ScheduledSceneProgram
 from .websocket import async_register_websocket_commands
+from .z2m import validate_z2m_switches
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,6 +110,7 @@ PROGRAM_SCHEMA = vol.Schema(
         ): vol.Coerce(float),
         vol.Optional(CONF_CURVES): CURVES_SCHEMA,
         vol.Optional(CONF_BRIGHTNESS_CURVES): BRIGHTNESS_CURVES_SCHEMA,
+        vol.Optional(CONF_Z2M_SWITCHES, default=[]): validate_z2m_switches,
         vol.Required(CONF_SCHEDULE): vol.All(cv.ensure_list, [dict]),
     }
 )
@@ -251,6 +254,23 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await program.async_stop()
         _unregister_program_aliases(hass, program)
     return unload_ok
+
+
+def resolve_program_by_name(
+    hass: HomeAssistant, name: str
+) -> ScheduledSceneProgram | None:
+    """Resolve a running ScheduledSceneProgram by room name (or switch.schedule_ entity)."""
+    normalized = name.strip().lower().replace(" ", "_")
+    if normalized.startswith("switch.schedule_"):
+        normalized = normalized.removeprefix("switch.schedule_")
+    if not normalized:
+        return None
+
+    store = hass.data.get(DOMAIN, {})
+    for prog in store.values():
+        if isinstance(prog, ScheduledSceneProgram) and prog.name == normalized:
+            return prog
+    return None
 
 
 def _get_programs(

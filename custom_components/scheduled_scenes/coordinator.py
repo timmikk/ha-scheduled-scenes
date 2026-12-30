@@ -30,6 +30,7 @@ from .const import (
     CONF_TRANSITION_TIME,
     CONF_TRANSITION_TIME_ON,
     CONF_TRANSITION_TIME_ON_LIGHT_TURN_ON,
+    CONF_Z2M_SWITCHES,
     DEFAULT_ALLOW_TURN_ON_IF_ANY_ON,
     DEFAULT_DISABLE_WHEN_LIGHTS_OFF,
     DEFAULT_ENABLE_WHEN_LIGHT_TURN_ON,
@@ -55,6 +56,7 @@ from .logic import (
     resolve_active_transition,
     resolve_dynamic_schedule,
 )
+from .z2m import Z2mSwitchBinding, Z2mSwitchBindingManager, parse_z2m_switches
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -114,6 +116,15 @@ class ScheduledSceneProgram:
         self.schedule: list[ScheduleStep] = parse_schedule(
             config.get(CONF_SCHEDULE, [])
         )
+        self.z2m_error: str | None = None
+        self.z2m_switches: list[Z2mSwitchBinding]
+        try:
+            self.z2m_switches = parse_z2m_switches(config.get(CONF_Z2M_SWITCHES, []))
+        except ValueError as err:
+            self.z2m_switches = []
+            self.z2m_error = f"Invalid Z2M switch configuration: {err}"
+            _LOGGER.error("Program [%s] %s", self.name, self.z2m_error)
+
         self.latitude = getattr(hass.config, "latitude", None)
         self.longitude = getattr(hass.config, "longitude", None)
 
@@ -136,6 +147,7 @@ class ScheduledSceneProgram:
         self._unsub_state_change: CALLBACK_TYPE | None = None
         self._unsub_disable_timer: CALLBACK_TYPE | None = None
         self._unsub_override_timer: CALLBACK_TYPE | None = None
+        self._z2m_manager: Z2mSwitchBindingManager | None = None
 
     @callback
     def async_add_listener(self, update_callback: Callable[[], None]) -> CALLBACK_TYPE:
@@ -178,6 +190,30 @@ class ScheduledSceneProgram:
         self.last_command = command
         self.last_command_timestamp = dt_util.now()
         self.last_command_details = details or {}
+
+    def record_z2m_command(
+        self,
+        *,
+        switch_name: str,
+        topic: str,
+        action: str,
+        operation: str,
+    ) -> None:
+        """Record Zigbee2MQTT switch trigger provenance on last_command diagnostics."""
+        merged_details = dict(self.last_command_details)
+        merged_details.update(
+            {
+                "source": "z2m",
+                "switch": switch_name,
+                "topic": topic,
+                "action": action,
+                "operation": operation,
+            }
+        )
+        self.last_command = f"z2m {operation.replace('_', ' ')}"
+        self.last_command_timestamp = dt_util.now()
+        self.last_command_details = merged_details
+        self._notify_listeners()
 
     async def _async_call_service(
         self, domain: str, service: str, service_data: dict[str, Any]
@@ -284,6 +320,8 @@ class ScheduledSceneProgram:
             return True
         if bool(self.get_unavailable_lights()):
             return True
+        if self.z2m_error is not None:
+            return True
         return False
 
     @property
@@ -322,6 +360,19 @@ class ScheduledSceneProgram:
                 self._async_light_state_change,
             )
 
+        if self.z2m_switches:
+            from . import resolve_program_by_name
+
+            self._z2m_manager = Z2mSwitchBindingManager(
+                self.hass,
+                self,
+                self.z2m_switches,
+                program_resolver=resolve_program_by_name,
+            )
+            self.z2m_error = await self._z2m_manager.async_start()
+            if self.z2m_error is not None:
+                self._notify_listeners()
+
         _LOGGER.debug(
             "Program [%s] started: interval=%ss, lights=%s, curves=%s, brightness_curves=%s",
             self.name,
@@ -348,6 +399,10 @@ class ScheduledSceneProgram:
         if self._unsub_override_timer:
             self._unsub_override_timer()
             self._unsub_override_timer = None
+
+        if self._z2m_manager is not None:
+            await self._z2m_manager.async_stop()
+            self._z2m_manager = None
 
     def is_any_light_on(self) -> bool:
         """Check if any light entity in the program is currently on."""
@@ -517,6 +572,10 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
+        if self._z2m_manager is not None:
+            await self._z2m_manager.async_stop()
+            self._z2m_manager = None
+
         if self.manual_override_timeout > 0:
 
             @callback
@@ -651,6 +710,10 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
+        if self._z2m_manager is not None:
+            await self._z2m_manager.async_stop()
+            self._z2m_manager = None
+
         self._auto_disabled_by_lights_off = False
         t_time = (
             transition_time if transition_time is not None else self.transition_time_on
@@ -674,10 +737,21 @@ class ScheduledSceneProgram:
         if self._unsub_override_timer:
             self._unsub_override_timer()
             self._unsub_override_timer = None
+
+        if self._z2m_manager is not None:
+            await self._z2m_manager.async_stop()
+            self._z2m_manager = None
         self.set_enabled(True)
         await self.async_transition(
             transition_time_override=t_time, allow_turn_lights_on=True
         )
+
+    async def async_toggle(self, transition_time: float | None = None) -> None:
+        """Toggle room lights off if any light is on, otherwise turn on."""
+        if self.is_any_light_on():
+            await self.async_turn_off(transition_time=transition_time)
+        else:
+            await self.async_turn_on(transition_time=transition_time)
 
     async def async_turn_off(self, transition_time: float | None = None) -> None:
         """Turn off all lights in the program and disable the schedule."""
@@ -691,6 +765,10 @@ class ScheduledSceneProgram:
         if self._unsub_override_timer:
             self._unsub_override_timer()
             self._unsub_override_timer = None
+
+        if self._z2m_manager is not None:
+            await self._z2m_manager.async_stop()
+            self._z2m_manager = None
         self.set_enabled(False)
         if self.lights:
             await self._async_call_service(

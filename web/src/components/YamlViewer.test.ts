@@ -66,4 +66,65 @@ describe('YamlViewer.vue', () => {
 
     expect(writeTextMock).toHaveBeenCalled()
   })
+
+  it('exports and imports z2m_switches losslessly', async () => {
+    const configWithSwitches: ScheduledScenesConfig = {
+      ...sampleConfig,
+      programs: [
+        {
+          ...sampleConfig.programs[0],
+          z2m_switches: [
+            {
+              topic: 'zigbee2mqtt/living_dimmer',
+              profile: 'hue_dimmer',
+              name: 'Living Dimmer',
+              step: 15,
+              hold_rate: 25,
+              min_hold_brightness: 3,
+              companion_programs: ['kitchen'],
+              actions: { arrow_right_hold: 'resume_schedule' },
+            },
+          ],
+        },
+      ],
+    }
+
+    const wrapper = mount(YamlViewer, {
+      props: { config: configWithSwitches },
+    })
+
+    const exportedYaml = wrapper.find('pre').text()
+    expect(exportedYaml).toContain('z2m_switches:')
+    expect(exportedYaml).toContain('zigbee2mqtt/living_dimmer')
+    expect(exportedYaml).toContain('min_hold_brightness: 3')
+    expect(exportedYaml).toContain('companion_programs:')
+    expect(exportedYaml).toContain('arrow_right_hold: resume_schedule')
+
+    // Re-import exported YAML and verify lossless round-trip
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Import YAML'))!
+      .trigger('click')
+    await wrapper.find('textarea').setValue(exportedYaml)
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Apply to Studio'))!
+      .trigger('click')
+
+    const emitted = wrapper.emitted('update:config')
+    expect(emitted).toBeTruthy()
+    const imported = emitted![0][0] as ScheduledScenesConfig
+    expect(imported.programs[0].z2m_switches).toEqual([
+      {
+        topic: 'zigbee2mqtt/living_dimmer',
+        profile: 'hue_dimmer',
+        name: 'Living Dimmer',
+        step: 15,
+        hold_rate: 25,
+        min_hold_brightness: 3,
+        companion_programs: ['kitchen'],
+        actions: { arrow_right_hold: 'resume_schedule' },
+      },
+    ])
+  })
 })

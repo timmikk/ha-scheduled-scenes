@@ -33,6 +33,7 @@ from .const import (
     CONF_TRANSITION_TIME,
     CONF_TRANSITION_TIME_ON,
     CONF_TRANSITION_TIME_ON_LIGHT_TURN_ON,
+    CONF_Z2M_SWITCHES,
     DEFAULT_ALLOW_TURN_ON_IF_ANY_ON,
     DEFAULT_DISABLE_WHEN_LIGHTS_OFF,
     DEFAULT_ENABLE_WHEN_LIGHT_TURN_ON,
@@ -47,6 +48,7 @@ from .logic import (
     parse_dim_to_warm_curves,
     parse_schedule,
 )
+from .z2m import parse_z2m_switches
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -81,6 +83,12 @@ def _get_schema(defaults: dict[str, Any], is_options: bool = False) -> vol.Schem
     b_curves_val = defaults.get(CONF_BRIGHTNESS_CURVES, "")
     if isinstance(b_curves_val, (dict, list)):
         b_curves_val = yaml.dump(b_curves_val, sort_keys=False)
+
+    z2m_switches_val = defaults.get(CONF_Z2M_SWITCHES, "")
+    if isinstance(z2m_switches_val, list):
+        z2m_switches_val = (
+            yaml.dump(z2m_switches_val, sort_keys=False) if z2m_switches_val else ""
+        )
 
     schema: dict[Any, Any] = {}
     if not is_options:
@@ -175,6 +183,9 @@ def _get_schema(defaults: dict[str, Any], is_options: bool = False) -> vol.Schem
             vol.Optional(CONF_BRIGHTNESS_CURVES, default=b_curves_val): TextSelector(
                 TextSelectorConfig(multiline=True)
             ),
+            vol.Optional(CONF_Z2M_SWITCHES, default=z2m_switches_val): TextSelector(
+                TextSelectorConfig(multiline=True)
+            ),
         }
     )
     return vol.Schema(schema)
@@ -249,6 +260,25 @@ def _validate_input(
             cleaned[CONF_BRIGHTNESS_CURVES] = b_curves_raw
         except Exception:
             errors[CONF_BRIGHTNESS_CURVES] = "invalid_brightness_curves"
+
+    z2m_raw = user_input.get(CONF_Z2M_SWITCHES)
+    if isinstance(z2m_raw, str):
+        z2m_str = z2m_raw.strip()
+        if z2m_str:
+            try:
+                parsed_z2m = yaml.safe_load(z2m_str)
+                bindings = parse_z2m_switches(parsed_z2m)
+                cleaned[CONF_Z2M_SWITCHES] = [b.to_dict() for b in bindings]
+            except Exception:
+                errors[CONF_Z2M_SWITCHES] = "invalid_z2m_switches"
+        else:
+            cleaned.pop(CONF_Z2M_SWITCHES, None)
+    elif z2m_raw is not None:
+        try:
+            bindings = parse_z2m_switches(z2m_raw)
+            cleaned[CONF_Z2M_SWITCHES] = [b.to_dict() for b in bindings]
+        except Exception:
+            errors[CONF_Z2M_SWITCHES] = "invalid_z2m_switches"
 
     return cleaned, errors
 

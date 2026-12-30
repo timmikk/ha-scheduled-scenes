@@ -41,6 +41,51 @@ export interface BrightnessCurve {
   points: [number, number][] // [room_brightness, fixture_brightness]
 }
 
+export type Z2mSwitchProfile =
+  | 'hue_dimmer'
+  | 'ikea_styrbar'
+  | 'ikea_2button'
+  | 'ikea_5button'
+  | 'custom'
+
+export type Z2mSwitchOperation =
+  | 'turn_on'
+  | 'turn_off'
+  | 'toggle'
+  | 'resume_schedule'
+  | 'step_up'
+  | 'step_down'
+  | 'hold_up'
+  | 'hold_down'
+  | 'hold_stop'
+  | 'turn_on_with_companions'
+  | 'turn_off_with_companions'
+  | 'toggle_with_companions'
+  | 'ignore'
+
+export interface Z2mSwitchBinding {
+  topic: string
+  profile: Z2mSwitchProfile
+  name?: string
+  device_id?: string
+  step?: number
+  hold_rate?: number
+  min_hold_brightness?: number
+  companion_programs?: string[]
+  actions?: Record<string, Z2mSwitchOperation>
+}
+
+export interface DiscoveredZ2mSwitch {
+  device_id: string
+  name: string
+  topic: string
+  manufacturer?: string | null
+  model?: string | null
+  area_id?: string | null
+  area_name?: string | null
+  recommended_profile: Z2mSwitchProfile
+}
+
 export interface ProgramConfig {
   name: string
   lights: string[]
@@ -52,6 +97,7 @@ export interface ProgramConfig {
   disable_when_lights_off?: boolean
   allow_turn_on_if_any_on?: boolean
   manual_override_timeout?: number
+  z2m_switches?: Z2mSwitchBinding[]
   schedule: ScheduleStep[]
 }
 

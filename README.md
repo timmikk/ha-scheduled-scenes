@@ -14,6 +14,7 @@ HACS-installable. See `info.md` for install/rollback instructions.
 - **Unified Virtual Room Light Entity**: Control the entire room as a standard Home Assistant `light` entity (`light.<room>_lights`) with On/Off, brightness percentage, and manual color temperature adjustments. Toggling ON restores automated circadian transitions; moving brightness or color temperature sliders engages smooth manual override.
 - **Schedule Brightness Offset**: Nudge 24-hour scheduled brightness levels up or down (`-50%` to `+50%`) via a slider (`number.<room>_brightness_offset`) without breaking continuous automated transitions.
 - **Interactive Brightness Stepping & Manual Override**: Increase or decrease room brightness in discrete steps (e.g. +10% / -10%) via wall buttons, remotes, or automations. Setting manual brightness suspends automated schedule transitions so periodic updates don't revert user adjustments.
+- **Native Zigbee2MQTT Wall-Switch & Remote Bindings**: Bind physical Zigbee2MQTT switches directly to room programs with built-in device profiles (`hue_dimmer`, `ikea_styrbar`, `ikea_2button`, `ikea_5button`, `custom`), dual Z2M 1.x / 2.0+ topic support, smooth hold-dimming with a configurable minimum brightness floor (`min_hold_brightness`), and opt-in companion-room controls.
 - **Start Brightness Estimation**: When brightness stepping is triggered, the integration estimates the room's current brightness level by inspecting active physical light states and inverting brightness curves, preventing abrupt jumps or wrong-direction stepping.
 - **Room Brightness Distribution Curves**: Define non-linear light distribution across room brightness levels (e.g. mood lights at 100% while ceiling downlights are only at 30% when room brightness is 50%).
 - **Dim-to-Warm Synergy**: Brightness adjustments automatically evaluate each fixture's configured dim-to-warm curve, smoothly warming or cooling the room as it dims or brightens. When dim-to-warm is disabled, brightness adjustments preserve the active scheduled color temperature.
@@ -146,6 +147,56 @@ Use `scheduled_scenes.adjust_brightness` (or `scheduled_scenes.step_brightness`)
 | `step` | int | Relative brightness change percentage (e.g. `+10` or `-10`). |
 | `brightness` | int | Optional absolute target room brightness percentage (`0-100%`). Setting `0` turns lights off. |
 | `transition` | float | Optional transition time in seconds (defaults to `transition_time_on`, typically 0.3s). |
+
+#### Native Zigbee2MQTT Switch Bindings (`z2m_switches`)
+
+Instead of writing separate automations or blueprints for each physical remote, you can bind Zigbee2MQTT switches directly under a room program using `z2m_switches`.
+
+The integration subscribes to both `<topic>/action` (Z2M 2.0+ plain-text actions) and `<topic>` (Z2M 1.x JSON `action` field) with 50 ms deduplication, smooth hold-ramping (`0.35 s` ticks with a `6.0 s` dropped-release watchdog), and optional companion-room controls. MQTT remains optional — installations without MQTT continue running normally, while rooms with `z2m_switches` surface missing-MQTT diagnostics on `binary_sensor.<room>_problem`.
+
+```yaml
+scheduled_scenes:
+  programs:
+    - name: living_room
+      lights:
+        - light.living_room_cove
+        - light.living_room_ceiling
+      z2m_switches:
+        - topic: zigbee2mqtt/living_room_dimmer
+          profile: hue_dimmer
+          name: Living Room Wall Dimmer
+          step: 10
+          hold_rate: 20
+          min_hold_brightness: 1      # 0-20%; 0% turns lights off on full dim-down
+          companion_programs:         # Optional; omit/empty to keep actions room-local
+            - kitchen
+          actions:                    # Optional per-action overrides
+            up_press: step_up
+      schedule:
+        - time: "07:00"
+          brightness: 30
+        - time: "21:00"
+          brightness: 40
+```
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `topic` | *(required)* | Base Zigbee2MQTT MQTT topic (e.g. `zigbee2mqtt/living_room_dimmer`) or explicit `/action` topic. Wildcards (`+`, `#`) and control characters are rejected. |
+| `profile` | `custom` | Built-in action map: `hue_dimmer`, `ikea_styrbar`, `ikea_2button`, `ikea_5button`, or `custom`. |
+| `step` | `10` | Discrete click brightness step (`1–50%`). |
+| `hold_rate` | `20` | Smooth hold-dimming speed (`5–50 %/s`). |
+| `min_hold_brightness` | `1` | Hold dim-down floor (`0–20%`). Default `1%` stops at minimum brightness without turning off; set `0` to turn lights off when held to zero. |
+| `companion_programs` | `[]` | Optional sibling room names (or `switch.schedule_<room>` IDs) controlled by `*_with_companions` long-press operations. |
+| `actions` | `{}` | Optional map of Z2M action tokens to canonical operations (`turn_on`, `turn_off`, `toggle`, `resume_schedule`, `step_up`, `step_down`, `hold_up`, `hold_down`, `hold_stop`, `turn_on_with_companions`, `turn_off_with_companions`, `toggle_with_companions`, `ignore`). |
+
+Built-in profiles:
+- **`hue_dimmer`** (`RWL020`/`RWL021`/`RWL022`): `on_press`/`off_press` on/off, `on_hold`/`off_hold` on/off with companions, `up_press`/`down_press` step, `up_hold`/`down_hold` smooth ramp, `*_release` stop.
+- **`ikea_styrbar`** (`E2001`/`E2002`): `on`/`off`, `brightness_move_up`/`down` smooth ramp, `brightness_stop` stop, `arrow_right_click`/`arrow_left_click` step up/down (arrow holds default to `ignore`; opt in via `actions` overrides).
+- **`ikea_2button`** (`E1743`/`E2201`/`RODRET`): `on`/`off`, `brightness_move_up`/`down` smooth ramp, `brightness_stop` stop.
+- **`ikea_5button`** (`E1524`/`E1810`): `toggle`, `toggle_hold` toggle with companions, `brightness_up_click`/`down_click` step, `brightness_up_hold`/`down_hold` smooth ramp, `arrow_right_click` resume schedule.
+- **`custom`**: Uses only explicit `actions` overrides.
+
+In the **Scheduled Scenes Studio**, use **+ Add Z2M Switch** inside the room header card to discover Zigbee2MQTT switches from Home Assistant (with auto-inferred profiles) or enter an MQTT topic manually, tune `min_hold_brightness` and companion rooms, and sync bidirectionally with YAML.
 
 #### Automation Example: Zigbee Remote Button
 

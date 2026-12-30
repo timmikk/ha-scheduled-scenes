@@ -1,4 +1,4 @@
-import type { HAArea, HALightEntity, ScheduledScenesConfig } from '../types'
+import type { DiscoveredZ2mSwitch, HAArea, HALightEntity, ScheduledScenesConfig } from '../types'
 
 export const MOCK_AREAS: HAArea[] = [
   { area_id: 'living_room', name: 'Living Room' },
@@ -140,6 +140,59 @@ export const MOCK_LIGHTS: HALightEntity[] = [
   },
 ]
 
+export const MOCK_Z2M_SWITCHES: DiscoveredZ2mSwitch[] = [
+  {
+    device_id: 'mock_z2m_living_dimmer',
+    name: 'Living Room Wall Dimmer',
+    topic: 'zigbee2mqtt/living_room_wall_dimmer',
+    manufacturer: 'Signify Netherlands B.V.',
+    model: 'RWL022',
+    area_id: 'living_room',
+    area_name: 'Living Room',
+    recommended_profile: 'hue_dimmer',
+  },
+  {
+    device_id: 'mock_z2m_kitchen_remote',
+    name: 'Kitchen STYRBAR Remote',
+    topic: 'zigbee2mqtt/kitchen_styrbar_remote',
+    manufacturer: 'IKEA',
+    model: 'E2002',
+    area_id: 'kitchen',
+    area_name: 'Kitchen',
+    recommended_profile: 'ikea_styrbar',
+  },
+  {
+    device_id: 'mock_z2m_bedroom_dimmer',
+    name: 'Bedroom Bedside Dimmer',
+    topic: 'zigbee2mqtt/bedroom_rodret_dimmer',
+    manufacturer: 'IKEA',
+    model: 'E2201',
+    area_id: 'bedroom',
+    area_name: 'Bedroom',
+    recommended_profile: 'ikea_2button',
+  },
+  {
+    device_id: 'mock_z2m_office_remote',
+    name: 'Office 5-Button Remote',
+    topic: 'zigbee2mqtt/office_5button_remote',
+    manufacturer: 'IKEA',
+    model: 'E1810',
+    area_id: 'office',
+    area_name: 'Office',
+    recommended_profile: 'ikea_5button',
+  },
+  {
+    device_id: 'mock_z2m_hallway_button',
+    name: 'Hallway Scene Button',
+    topic: 'zigbee2mqtt/hallway_scene_button',
+    manufacturer: 'Generic',
+    model: 'SW-01',
+    area_id: 'hallway',
+    area_name: 'Hallway',
+    recommended_profile: 'custom',
+  },
+]
+
 export const INITIAL_CONFIG: ScheduledScenesConfig = {
   curves: {
     gu10_warm_glow: {
@@ -215,6 +268,18 @@ export const INITIAL_CONFIG: ScheduledScenesConfig = {
       enable_when_light_turn_on: true,
       disable_when_lights_off: false,
       allow_turn_on_if_any_on: true,
+      z2m_switches: [
+        {
+          topic: 'zigbee2mqtt/living_room_wall_dimmer',
+          profile: 'hue_dimmer',
+          name: 'Living Room Wall Dimmer',
+          device_id: 'mock_z2m_living_dimmer',
+          step: 10,
+          hold_rate: 20,
+          min_hold_brightness: 1,
+          companion_programs: [],
+        },
+      ],
       schedule: [
         {
           id: 'step-1',
@@ -260,6 +325,18 @@ export const INITIAL_CONFIG: ScheduledScenesConfig = {
       enable_when_light_turn_on: true,
       disable_when_lights_off: false,
       allow_turn_on_if_any_on: true,
+      z2m_switches: [
+        {
+          topic: 'zigbee2mqtt/living_room_wall_dimmer',
+          profile: 'hue_dimmer',
+          name: 'Living Room Wall Dimmer',
+          device_id: 'mock_z2m_living_dimmer',
+          step: 10,
+          hold_rate: 20,
+          min_hold_brightness: 1,
+          companion_programs: [],
+        },
+      ],
       schedule: [
         {
           id: 'kstep-1',
