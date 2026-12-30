@@ -100,6 +100,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('web/pnpm-lock.yaml') }}
+      - name: Install Playwright system dependencies
+        run: pnpm --dir web exec playwright install-deps chromium
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --dir web exec playwright install chromium

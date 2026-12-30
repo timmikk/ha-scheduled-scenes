@@ -6,6 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Added
+- Scheduled Scenes Studio sidebar panel for editing Home Assistant room programs, schedules, light assignments, and shared curves, with validated apply and YAML import/export.
+- Dynamic sun-based schedule checkpoints for sunrise, sunset, solar events, and elevation angles, with seasonal timeline ranges and date scrubbing in the Studio.
+- Native Zigbee2MQTT switch and remote bindings with built-in device profiles, configurable actions and hold dimming, optional companion-room controls, and Studio discovery and configuration.
+
+### Fixed
+- Prevent horizontal overflow in the Studio on mobile viewports.
+
 ## [0.4.0] - 2026-10-29
 
 ### Added
