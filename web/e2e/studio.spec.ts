@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
   test('boots without console errors and renders core components', async ({ page }) => {
@@ -83,8 +85,10 @@ test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
 
 test('Home Assistant custom panel receives a delayed connection', async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(async () => {
-    await import('/src/panel.ts')
+  const bundle = readFileSync(fileURLToPath(new URL('../../custom_components/scheduled_scenes/frontend/dist/panel.js', import.meta.url)), 'utf8')
+  await page.addScriptTag({ type: 'module', content: bundle })
+  await page.waitForFunction(() => !!customElements.get('scheduled-scenes-panel'))
+  await page.evaluate(() => {
     const panel = document.createElement('scheduled-scenes-panel')
     document.body.replaceChildren(panel)
   })

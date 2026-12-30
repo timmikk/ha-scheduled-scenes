@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-30
+
+### Fixed
+- Fix a blank Studio sidebar caused by a browser-incompatible production bundle.
+
 ## [0.5.1] - 2026-12-30
 
 ### Fixed

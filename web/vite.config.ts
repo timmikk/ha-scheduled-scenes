@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => ({
+  define: mode === 'ha' ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {},
   base: mode === 'ha' ? '/scheduled_scenes_panel/' : '/',
   build: mode === 'ha' ? {
     outDir: fileURLToPath(new URL('../custom_components/scheduled_scenes/frontend/dist', import.meta.url)),
