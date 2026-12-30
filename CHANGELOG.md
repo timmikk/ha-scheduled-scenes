@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-30
+
+### Fixed
+- Connect the Studio sidebar to Home Assistant and prevent demo data from being used when the connection or configuration load fails.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

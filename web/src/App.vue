@@ -23,7 +23,7 @@
       </div>
 
       <!-- Center: Navigation Switcher (Rooms vs. Global Dim-to-Warm Module) -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-950/80 border border-slate-800 p-1 rounded-xl max-w-full">
+      <div v-if="!embedded || ready" class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-950/80 border border-slate-800 p-1 rounded-xl max-w-full">
         <!-- Room Switcher Tabs -->
         <div class="flex flex-wrap items-center gap-1">
           <button
@@ -93,21 +93,22 @@
           <span>LIVE: {{ liveMode === 'room' ? 'Room Sync' : 'DTW Calibration' }}</span>
         </div>
 
-        <button v-if="haConnected" @click="applyToHomeAssistant" :disabled="saving" class="text-xs px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-60" :class="saveError ? 'bg-rose-700 text-white' : saveSuccess ? 'bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'">
+        <button v-if="embedded" @click="applyToHomeAssistant" :disabled="saving || !ready" class="text-xs px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer disabled:opacity-60" :class="saveError ? 'bg-rose-700 text-white' : saveSuccess ? 'bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'">
           {{ saving ? 'Applying…' : saveError || (saveSuccess ? 'Applied to Home Assistant' : 'Apply to Home Assistant') }}
         </button>
         <div class="flex items-center gap-1.5 text-xs bg-emerald-950/60 border border-emerald-800/60 text-emerald-300 px-2.5 py-1 rounded-full font-mono">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>{{ haConnected ? 'Home Assistant' : 'Standalone Demo' }}</span>
-        </div>
-        <div class="text-[11px] font-mono text-slate-500 hidden sm:block">
-          ahjo:5173
+          <span>{{ !embedded ? 'Standalone Demo' : !haConnected ? 'Home Assistant disconnected' : ready ? 'Home Assistant' : loadError ? 'Home Assistant error' : 'Connecting to Home Assistant' }}</span>
         </div>
       </div>
     </header>
 
     <!-- Main Workspace Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+    <div v-if="embedded && !ready" role="status" class="p-6 text-amber-300">
+      {{ !haConnected ? 'Waiting for Home Assistant connection.' : loadError || 'Loading Home Assistant configuration…' }}
+      <button v-if="haConnected && loadError" @click="loadHomeAssistant" class="ml-3 underline">Retry</button>
+    </div>
+    <main v-show="!embedded || ready" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6 min-w-0">
       <!-- VIEW 1: Standalone Global Dim-to-Warm Module -->
       <div v-if="activeView === 'dim_to_warm'" class="flex flex-col gap-6">
         <DimToWarmManager
@@ -247,13 +248,13 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-900 bg-slate-950 p-6 text-center text-xs text-slate-500">
-      ha-scheduled-scenes &bull; Standalone Web Studio &bull; Ready for Home Assistant Sidebar Panel integration
+      ha-scheduled-scenes &bull; {{ embedded ? 'Home Assistant Studio' : 'Standalone Demo' }}
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import type { LiveModeType, ScheduledScenesConfig } from './types'
 import { INITIAL_CONFIG } from './mock/data'
 import { entityService } from './services/entityService'
@@ -268,17 +269,24 @@ import RoomLightManager from './components/RoomLightManager.vue'
 import RoomSwitchManager from './components/RoomSwitchManager.vue'
 import DimToWarmManager from './components/DimToWarmManager.vue'
 
-const config = ref<ScheduledScenesConfig>(JSON.parse(JSON.stringify(INITIAL_CONFIG)))
+const embedded = haBridge.embedded.value
+if (embedded) entityService.clear()
+const config = ref<ScheduledScenesConfig>(embedded ? { programs: [], curves: {}, brightness_curves: {} } : JSON.parse(JSON.stringify(INITIAL_CONFIG)))
 const activeView = ref<'room' | 'dim_to_warm'>('room')
 const activeProgramIdx = ref(0)
 const contextualLightId = ref<string | null>(null)
 const liveMode = ref<LiveModeType>('off')
-const haConnected = ref(haBridge.isConnected())
+const haConnected = haBridge.connected
+const ready = ref(!embedded)
+const loadError = ref('')
+let loaded = false
+let loadGeneration = 0
 const saving = ref(false)
 const saveSuccess = ref(false)
 const saveError = ref('')
 
 async function applyToHomeAssistant() {
+  if (!ready.value || !haConnected.value) return
   saving.value = true
   saveSuccess.value = false
   saveError.value = ''
@@ -294,12 +302,37 @@ async function applyToHomeAssistant() {
   }
 }
 
-if (haConnected.value) {
-  entityService.refreshFromHomeAssistant()
-  void haBridge.loadConfig().then((saved) => { config.value = saved }).catch((error: unknown) => {
-    saveError.value = error instanceof Error ? error.message : 'Unable to load configuration'
-  })
+async function loadHomeAssistant() {
+  const generation = ++loadGeneration
+  ready.value = false
+  loadError.value = ''
+  try {
+    const [saved] = await Promise.all([
+      loaded ? Promise.resolve(null) : haBridge.loadConfig(),
+      entityService.refreshFromHomeAssistant(() => generation === loadGeneration),
+    ])
+    if (generation !== loadGeneration || !haConnected.value) return
+    if (saved) config.value = saved
+    loaded = true
+    ready.value = true
+  } catch (error) {
+    if (generation !== loadGeneration) return
+    loadError.value = error instanceof Error ? error.message : 'Unable to load Home Assistant data'
+  }
 }
+
+if (embedded) {
+  watch(haConnected, (connected) => {
+    if (connected) void loadHomeAssistant()
+    else {
+      loadGeneration++
+      ready.value = false
+      liveMode.value = 'off'
+      void liveOutputService.stopLiveSession().catch(() => {})
+    }
+  }, { immediate: true })
+}
+onUnmounted(() => { loadGeneration++ })
 
 const allLights = computed(() => entityService.getAllLights())
 
@@ -323,6 +356,7 @@ function switchToGlobalDtw() {
 
 // Live Mode Toggles
 async function toggleLiveRoom() {
+  if (embedded && !ready.value) return
   if (liveMode.value === 'room') {
     liveMode.value = 'off'
     await liveOutputService.stopLiveSession()
@@ -334,6 +368,7 @@ async function toggleLiveRoom() {
 }
 
 async function toggleLiveDtw() {
+  if (embedded && !ready.value) return
   if (liveMode.value === 'dim_to_warm') {
     liveMode.value = 'off'
     await liveOutputService.stopLiveSession()

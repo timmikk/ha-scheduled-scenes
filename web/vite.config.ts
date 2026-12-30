@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => ({
   build: mode === 'ha' ? {
     outDir: fileURLToPath(new URL('../custom_components/scheduled_scenes/frontend/dist', import.meta.url)),
     emptyOutDir: true,
+    lib: { entry: fileURLToPath(new URL('./src/panel.ts', import.meta.url)), formats: ['es'], fileName: () => 'panel.js', cssFileName: 'panel' },
   } : undefined,
   plugins: [
     vue(),

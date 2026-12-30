@@ -80,3 +80,29 @@ test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
     await assertNoHorizontalOverflow()
   })
 })
+
+test('Home Assistant custom panel receives a delayed connection', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await import('/src/panel.ts')
+    const panel = document.createElement('scheduled-scenes-panel')
+    document.body.replaceChildren(panel)
+  })
+  await expect(page.getByText('Waiting for Home Assistant connection.')).toBeVisible()
+  await expect(page.getByText('Standalone Demo')).toHaveCount(0)
+  await page.evaluate(() => {
+    const panel = document.querySelector('scheduled-scenes-panel') as HTMLElement & { hass: unknown }
+    panel.hass = {
+      connected: true,
+      states: {},
+      callService: async () => {},
+      callWS: async (message: { type: string }) => {
+        if (message.type === 'scheduled_scenes/config/get') return { programs: [], curves: {}, brightness_curves: {} }
+        if (message.type === 'scheduled_scenes/z2m_switches/list') return { switches: [] }
+        return []
+      },
+    }
+  })
+  await expect(page.getByRole('button', { name: 'Apply to Home Assistant' })).toBeEnabled()
+  await expect(page.getByText('Standalone Demo')).toHaveCount(0)
+})

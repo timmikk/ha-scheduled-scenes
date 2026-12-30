@@ -52,13 +52,20 @@ async def test_setup_registers_admin_sidebar_panel(hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "http", {})
 
     with patch.object(
-        scheduled_scenes.frontend, "async_register_built_in_panel"
+        scheduled_scenes.panel_custom, "async_register_panel"
     ) as register_panel:
         assert await async_setup(hass, {})
 
-    register_panel.assert_called_once()
+    register_panel.assert_awaited_once()
     assert register_panel.call_args.kwargs["require_admin"] is True
     assert register_panel.call_args.kwargs["frontend_url_path"] == "scheduled-scenes"
+    assert (
+        register_panel.call_args.kwargs["webcomponent_name"] == "scheduled-scenes-panel"
+    )
+    assert (
+        register_panel.call_args.kwargs["module_url"]
+        == "/scheduled_scenes_panel/panel.js"
+    )
 
 
 async def test_save_config_updates_entry_and_rejects_invalid_schedule(

@@ -1,6 +1,7 @@
 import { reactive, ref, computed } from 'vue'
 import type { FixtureLiveState, FixtureLiveTarget, HAConnectionConfig } from '../types'
 import { entityService } from './entityService'
+import { haBridge } from './haBridge'
 
 const STORAGE_KEY = 'scheduled_scenes_ha_conn'
 const THROTTLE_MS = 120
@@ -27,19 +28,6 @@ function loadConnectionConfig(): HAConnectionConfig {
   }
 }
 
-function getEmbeddedHass(): any | null {
-  const w = window as any
-  if (w.hass && typeof w.hass.callService === 'function') return w.hass
-  try {
-    if (w.parent && w.parent !== w && w.parent.hass && typeof w.parent.hass.callService === 'function') {
-      return w.parent.hass
-    }
-  } catch {
-    // Cross-origin frame access ignored
-  }
-  return null
-}
-
 class LiveOutputService {
   readonly connectionConfig = reactive<HAConnectionConfig>(loadConnectionConfig())
   readonly liveStates = reactive<Record<string, FixtureLiveState>>({})
@@ -54,7 +42,7 @@ class LiveOutputService {
   private pausedPrograms = new Set<string>()
 
   readonly transportMode = computed<'ha_embedded' | 'ha_remote' | 'mock'>(() => {
-    if (getEmbeddedHass()) return 'ha_embedded'
+    if (haBridge.embedded.value) return 'ha_embedded'
     if (this.connectionConfig.url.trim() && this.connectionConfig.token.trim()) return 'ha_remote'
     return 'mock'
   })
@@ -221,11 +209,12 @@ class LiveOutputService {
     const mode = this.transportMode.value
 
     if (mode === 'ha_embedded') {
-      const hass = getEmbeddedHass()
+      const hass = haBridge.connection()
       if (hass) {
         await hass.callService(domain, service, serviceData)
         return
       }
+      throw new Error('Home Assistant connection is not available')
     }
 
     if (mode === 'ha_remote') {

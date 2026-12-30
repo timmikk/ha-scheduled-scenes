@@ -9,11 +9,12 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "http"
+    "http",
+    "panel_custom"
   ],
   "documentation": "https://github.com/timmikk/ha-scheduled-scenes",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/timmikk/ha-scheduled-scenes/issues",
   "requirements": [],
-  "version": "0.5.0"
+  "version": "0.5.1"
 }

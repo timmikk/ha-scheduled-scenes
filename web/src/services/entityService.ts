@@ -66,50 +66,45 @@ class MockEntityService implements EntityProvider {
     return this.z2mSwitches.find((sw) => sw.topic === topic)
   }
 
-  refreshFromHomeAssistant(): void {
-    const hass = haBridge.connection()
-    if (!hass) return
-    void haBridge.listZ2mSwitches().then((switches) => {
-      this.z2mSwitches = switches
-      this.revision.value += 1
-    }).catch((error: unknown) => console.warn('Unable to load Zigbee2MQTT switches', error))
-    const areaByEntity = new Map<string, { id: string; name: string }>()
-    // Home Assistant exposes area assignments in entity registry; states remain
-    // useful even when an entity has not been assigned to an area.
-    void hass.callWS<Array<{ entity_id: string; area_id?: string }>>({
-      type: 'config/entity_registry/list',
-    }).then(async (entities) => {
-      const areas = await hass.callWS<Array<{ area_id: string; name: string }>>({
-        type: 'config/area_registry/list',
-      })
-      const areaNames = new Map(areas.map((area) => [area.area_id, area.name]))
-      for (const entity of entities) {
-        if (entity.area_id) areaByEntity.set(entity.entity_id, { id: entity.area_id, name: areaNames.get(entity.area_id) ?? entity.area_id })
-      }
-      this.areas = areas
-        .map((area) => ({ area_id: area.area_id, name: area.name }))
-        .sort((a, b) => a.name.localeCompare(b.name))
-      this.lights = Object.values(hass.states)
-        .filter((state) => state.entity_id.startsWith('light.'))
-        .map((state) => {
-          const area = areaByEntity.get(state.entity_id)
-          const attrs = state.attributes
-          return {
-            entity_id: state.entity_id,
-            name: String(attrs.friendly_name ?? state.entity_id),
-            area_id: area?.id,
-            area_name: area?.name,
-            state: state.state === 'on' ? 'on' as const : 'off' as const,
-            supported_color_modes: attrs.supported_color_modes as string[] | undefined,
-            min_mireds: attrs.min_mireds as number | undefined,
-            max_mireds: attrs.max_mireds as number | undefined,
-            min_color_temp_kelvin: Number(attrs.min_color_temp_kelvin ?? 2000),
-            max_color_temp_kelvin: Number(attrs.max_color_temp_kelvin ?? 6500),
-          }
-        })
-      this.revision.value += 1
-    }).catch((error: unknown) => console.warn('Unable to load Home Assistant entity registry', error))
+  clear(): void {
+    this.lights = []
+    this.areas = []
+    this.z2mSwitches = []
+    this.revision.value += 1
   }
+
+  async refreshFromHomeAssistant(isCurrent: () => boolean = () => true): Promise<void> {
+    const hass = haBridge.connection()
+    if (!hass) throw new Error('Home Assistant connection is not available')
+    const [switches, entities, areas] = await Promise.all([
+      haBridge.listZ2mSwitches(),
+      hass.callWS<Array<{ entity_id: string; area_id?: string }>>({ type: 'config/entity_registry/list' }),
+      hass.callWS<Array<{ area_id: string; name: string }>>({ type: 'config/area_registry/list' }),
+    ])
+    if (!haBridge.isConnected() || !isCurrent()) throw new Error('Home Assistant connection changed while loading')
+    const areaNames = new Map(areas.map((area) => [area.area_id, area.name]))
+    const areaByEntity = new Map(entities.filter((entity) => entity.area_id).map((entity) => [entity.entity_id, entity.area_id!]))
+    this.areas = areas.map((area) => ({ area_id: area.area_id, name: area.name })).sort((a, b) => a.name.localeCompare(b.name))
+    this.z2mSwitches = switches
+    this.lights = Object.values(hass.states).filter((state) => state.entity_id.startsWith('light.')).map((state) => {
+      const areaId = areaByEntity.get(state.entity_id)
+      const attrs = state.attributes
+      return {
+        entity_id: state.entity_id,
+        name: String(attrs.friendly_name ?? state.entity_id),
+        area_id: areaId,
+        area_name: areaId ? areaNames.get(areaId) ?? areaId : undefined,
+        state: state.state === 'on' ? 'on' as const : 'off' as const,
+        supported_color_modes: attrs.supported_color_modes as string[] | undefined,
+        min_mireds: attrs.min_mireds as number | undefined,
+        max_mireds: attrs.max_mireds as number | undefined,
+        min_color_temp_kelvin: Number(attrs.min_color_temp_kelvin ?? 2000),
+        max_color_temp_kelvin: Number(attrs.max_color_temp_kelvin ?? 6500),
+      }
+    })
+    this.revision.value += 1
+  }
+
 }
 
 export const entityService = new MockEntityService()

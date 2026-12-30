@@ -260,7 +260,9 @@ sidebar to edit live light assignments, schedules, and shared curves. Use
 **Apply to Home Assistant** to validate and save the complete set of Studio
 programs; the integration reloads changed programs so the runtime immediately
 uses the new configuration. The panel reads Home Assistant light entities and
-area assignments from the active Home Assistant connection.
+area assignments from the active Home Assistant connection. The sidebar waits
+for its authenticated connection and real data; errors can be retried without
+loading demo data. The standalone development server uses demo data only.
 
 For development or packaging, build the panel assets from `web/` with
 `pnpm build:ha`. The command outputs the HACS-distributed files to

@@ -21,3 +21,10 @@ are read straight from the file. Entries are grouped by Category (fixed order fr
   room brightness distribution curves simultaneously with toggle visibility
   selector `tasks/15-feature-multi-curve-brightness-editor.md`
   **Status:** pending | **Priority:** medium | **Size:** M | **Mode:** auto | **Host:** all
+
+## Bug fixes
+
+- [ ] **#20 fix Studio Home Assistant connection** — Connect the sidebar Studio
+  to Home Assistant and reserve demo data and mode for standalone use
+  `tasks/20-bugfix-studio-home-assistant-connection.md`
+  **Status:** in-progress | **Priority:** high | **Size:** M | **Mode:** auto | **Host:** all

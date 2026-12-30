@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.components import frontend
+from homeassistant.components import panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import SOURCE_IMPORT, ConfigEntry
 from homeassistant.const import Platform
@@ -196,18 +196,18 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     _register_services(hass)
     async_register_websocket_commands(hass)
     frontend_dir = Path(__file__).parent / "frontend" / "dist"
-    if (frontend_dir / "index.html").is_file() and hass.http is not None:
+    if (frontend_dir / "panel.js").is_file() and hass.http is not None:
         await hass.http.async_register_static_paths(
-            [StaticPathConfig("/scheduled_scenes_panel", str(frontend_dir), True)]
+            [StaticPathConfig("/scheduled_scenes_panel", str(frontend_dir), False)]
         )
-        frontend.async_register_built_in_panel(
+        await panel_custom.async_register_panel(
             hass,
-            "iframe",
-            "Scheduled Scenes",
-            "mdi:weather-sunset",
-            config={"url": "/scheduled_scenes_panel/index.html"},
-            require_admin=True,
             frontend_url_path="scheduled-scenes",
+            webcomponent_name="scheduled-scenes-panel",
+            sidebar_title="Scheduled Scenes",
+            sidebar_icon="mdi:weather-sunset",
+            module_url="/scheduled_scenes_panel/panel.js",
+            require_admin=True,
         )
 
     if DOMAIN in config:
