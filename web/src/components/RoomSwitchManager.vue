@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-2">
     <!-- Header Row -->
-    <div class="flex items-center justify-between gap-3 flex-wrap">
+    <div class="relative flex items-center justify-between gap-3 flex-wrap">
       <div class="flex items-center gap-2">
         <label class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
           <span>🎛️ Z2M Switches</span>
@@ -12,7 +12,7 @@
       </div>
 
       <!-- Add Z2M Switch Trigger -->
-      <div class="relative">
+      <div>
         <button
           ref="triggerBtnRef"
           type="button"
@@ -27,27 +27,43 @@
         <div
           v-if="isAddOpen"
           ref="dropdownRef"
-          class="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
+          class="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-full sm:w-96 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700/80 rounded-xl shadow-2xl z-50 p-3.5 flex flex-col gap-3 backdrop-blur-md"
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span class="text-xs font-bold text-slate-200">Select Zigbee2MQTT Switch</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-bold text-slate-200 truncate">Found Zigbee2MQTT Devices</span>
+              <span class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full font-mono shrink-0">
+                {{ filteredSwitches.length }}/{{ allSwitches.length }}
+              </span>
+            </div>
             <button
               type="button"
               @click="isAddOpen = false"
-              class="text-slate-400 hover:text-slate-200 text-sm cursor-pointer"
+              class="text-slate-400 hover:text-slate-200 text-sm cursor-pointer shrink-0"
             >
               &times;
             </button>
           </div>
 
           <!-- Search Input -->
-          <div>
+          <div class="relative">
             <input
+              ref="searchInputRef"
               v-model="searchQuery"
-              type="text"
-              placeholder="Search by name, topic, model, or area..."
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              type="search"
+              placeholder="Search found devices by name, topic, model, or area..."
+              aria-label="Search Zigbee2MQTT devices"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 pr-7 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
             />
+            <button
+              v-if="searchQuery"
+              type="button"
+              @click="searchQuery = ''"
+              aria-label="Clear device search"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs cursor-pointer"
+            >
+              &times;
+            </button>
           </div>
 
           <!-- Area Filter Tabs -->
@@ -81,20 +97,26 @@
           </div>
 
           <!-- Discovered Switches List -->
-          <div class="max-h-52 overflow-y-auto flex flex-col gap-1 pr-1">
+          <div class="max-h-56 overflow-y-auto flex flex-col gap-1 pr-1">
             <div
               v-if="filteredSwitches.length === 0"
               class="text-center py-4 text-xs text-slate-500"
             >
-              No unassigned Zigbee2MQTT switches match this filter.
+              No Zigbee2MQTT devices match "{{ searchQuery || selectedAreaName }}".
             </div>
 
             <button
               v-for="sw in filteredSwitches"
               :key="sw.topic"
               type="button"
+              :disabled="assignedTopics.has(sw.topic)"
               @click="addDiscoveredSwitch(sw)"
-              class="w-full text-left bg-slate-950/70 hover:bg-slate-800 border border-slate-800/80 hover:border-emerald-500/50 rounded-lg p-2 transition flex items-center justify-between gap-2 group cursor-pointer"
+              :class="[
+                'w-full text-left border rounded-lg p-2 transition flex items-center justify-between gap-2 group',
+                assignedTopics.has(sw.topic)
+                  ? 'bg-slate-950/40 border-slate-800/60 opacity-60 cursor-default'
+                  : 'bg-slate-950/70 hover:bg-slate-800 border-slate-800/80 hover:border-emerald-500/50 cursor-pointer',
+              ]"
             >
               <div class="flex flex-col min-w-0">
                 <div class="text-xs font-semibold text-slate-200 group-hover:text-emerald-300 truncate">
@@ -120,6 +142,12 @@
                 </span>
                 <span class="text-[10px] bg-emerald-950/70 border border-emerald-800/70 text-emerald-300 font-mono px-1.5 py-0.5 rounded">
                   {{ PROFILE_LABELS[sw.recommended_profile] }}
+                </span>
+                <span
+                  v-if="assignedTopics.has(sw.topic)"
+                  class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-semibold"
+                >
+                  Added
                 </span>
               </div>
             </button>
@@ -458,7 +486,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import type {
   DiscoveredZ2mSwitch,
   Z2mSwitchBinding,
@@ -572,9 +600,24 @@ const newOverrideOperation = ref<Z2mSwitchOperation>('resume_schedule')
 
 const dropdownRef = ref<HTMLElement | null>(null)
 const triggerBtnRef = ref<HTMLElement | null>(null)
+const searchInputRef = ref<HTMLInputElement | null>(null)
 const editorRef = ref<HTMLElement[] | HTMLElement | null>(null)
 
 const areas = computed(() => entityService.getAllAreas())
+
+const matchedRoomAreaId = computed(() => {
+  if (!props.roomName) return null
+  const normalizedRoom = props.roomName.toLowerCase().replace(/[^a-z0-9]/g, '_')
+  const matchedArea = areas.value.find(
+    (a) => a.area_id === normalizedRoom || a.name.toLowerCase() === props.roomName?.toLowerCase(),
+  )
+  return matchedArea ? matchedArea.area_id : null
+})
+
+const selectedAreaName = computed(() => {
+  if (!selectedAreaId.value) return 'current filter'
+  return areas.value.find((a) => a.area_id === selectedAreaId.value)?.name ?? selectedAreaId.value
+})
 
 const siblingPrograms = computed(() => {
   const current = (props.roomName ?? '').trim().toLowerCase()
@@ -583,23 +626,40 @@ const siblingPrograms = computed(() => {
 
 const assignedTopics = computed(() => new Set(bindings.value.map((b) => b.topic)))
 
-const filteredSwitches = computed(() => {
-  let list = entityService.getAllZ2mSwitches().filter((sw) => !assignedTopics.value.has(sw.topic))
+const allSwitches = computed(() => entityService.getAllZ2mSwitches())
 
-  if (selectedAreaId.value) {
+const filteredSwitches = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+  let list = [...allSwitches.value]
+
+  // Search across all discovered devices regardless of area tab; use area filter when browsing
+  if (query) {
+    list = list.filter(
+      (sw) =>
+        sw.name.toLowerCase().includes(query) ||
+        sw.topic.toLowerCase().includes(query) ||
+        (sw.model && sw.model.toLowerCase().includes(query)) ||
+        (sw.manufacturer && sw.manufacturer.toLowerCase().includes(query)) ||
+        PROFILE_LABELS[sw.recommended_profile].toLowerCase().includes(query) ||
+        (sw.area_name && sw.area_name.toLowerCase().includes(query)),
+    )
+  } else if (selectedAreaId.value) {
     list = list.filter((sw) => sw.area_id === selectedAreaId.value)
   }
 
-  if (searchQuery.value.trim()) {
-    const q = searchQuery.value.trim().toLowerCase()
-    list = list.filter(
-      (sw) =>
-        sw.name.toLowerCase().includes(q) ||
-        sw.topic.toLowerCase().includes(q) ||
-        (sw.model && sw.model.toLowerCase().includes(q)) ||
-        (sw.area_name && sw.area_name.toLowerCase().includes(q)),
-    )
-  }
+  // Sort unassigned switches first, prioritizing devices in the active room's area
+  const roomArea = matchedRoomAreaId.value
+  list.sort((a, b) => {
+    const aAssigned = assignedTopics.value.has(a.topic) ? 1 : 0
+    const bAssigned = assignedTopics.value.has(b.topic) ? 1 : 0
+    if (aAssigned !== bAssigned) return aAssigned - bAssigned
+
+    const aInRoom = roomArea && a.area_id === roomArea ? 0 : 1
+    const bInRoom = roomArea && b.area_id === roomArea ? 0 : 1
+    if (aInRoom !== bInRoom) return aInRoom - bInRoom
+
+    return a.name.localeCompare(b.name)
+  })
 
   return list
 })
@@ -630,13 +690,10 @@ function toggleAddDropdown() {
   if (isAddOpen.value) {
     editingIndex.value = null
     searchQuery.value = ''
-    if (props.roomName) {
-      const normalizedRoom = props.roomName.toLowerCase().replace(/[^a-z0-9]/g, '_')
-      const matchedArea = areas.value.find(
-        (a) => a.area_id === normalizedRoom || a.name.toLowerCase() === props.roomName?.toLowerCase(),
-      )
-      selectedAreaId.value = matchedArea ? matchedArea.area_id : null
-    }
+    selectedAreaId.value = null
+    void nextTick(() => {
+      searchInputRef.value?.focus()
+    })
   }
 }
 

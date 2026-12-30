@@ -42,6 +42,32 @@ describe('RoomSwitchManager.vue', () => {
     expect(updated[0].min_hold_brightness).toBe(1)
   })
 
+  it('lists all found devices immediately and filters them via the search field', async () => {
+    const wrapper = mount(RoomSwitchManager, {
+      props: {
+        modelValue: [initialBinding],
+        roomName: 'living_room',
+        availablePrograms: ['living_room', 'kitchen'],
+      },
+    })
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('+ Add Z2M Switch'))!
+      .trigger('click')
+
+    // Even when living_room already has its switch assigned, all found devices are listed
+    expect(wrapper.text()).toContain('Found Zigbee2MQTT Devices')
+    expect(wrapper.text()).toContain('Kitchen STYRBAR Remote')
+    expect(wrapper.text()).toContain('Bedroom Bedside Dimmer')
+    expect(wrapper.text()).toContain('Added')
+
+    const searchInput = wrapper.find('input[aria-label="Search Zigbee2MQTT devices"]')
+    await searchInput.setValue('E2002')
+    expect(wrapper.text()).toContain('Kitchen STYRBAR Remote')
+    expect(wrapper.text()).not.toContain('Bedroom Bedside Dimmer')
+  })
+
   it('validates and rejects wildcard MQTT topics in manual entry', async () => {
     const wrapper = mount(RoomSwitchManager, {
       props: {

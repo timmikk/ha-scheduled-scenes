@@ -58,9 +58,12 @@ test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
     await expect(page.locator('text=Z2M Switches')).toBeVisible()
     await assertNoHorizontalOverflow()
 
-    // Open "+ Add Z2M Switch" popover and verify it fits within the mobile viewport
+    // Open "+ Add Z2M Switch" popover and verify found devices + search fit within mobile viewport
     await page.locator('button:has-text("+ Add Z2M Switch")').click()
-    await expect(page.locator('text=Select Zigbee2MQTT Switch')).toBeVisible()
+    await expect(page.locator('text=Found Zigbee2MQTT Devices')).toBeVisible()
+    await expect(page.locator('text=Kitchen STYRBAR Remote')).toBeVisible()
+    await page.locator('input[aria-label="Search Zigbee2MQTT devices"]').fill('STYRBAR')
+    await expect(page.locator('text=Kitchen STYRBAR Remote')).toBeVisible()
     await assertNoHorizontalOverflow()
 
     // Close popover and open inline switch configuration panel
