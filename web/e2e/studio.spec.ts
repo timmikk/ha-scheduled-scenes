@@ -71,5 +71,12 @@ test.describe('Scheduled Scenes Studio E2E Smoke Suite', () => {
     await page.locator('button:has-text("Living Room Wall Dimmer")').first().click()
     await expect(page.locator('text=Hold Dim Floor (%)')).toBeVisible()
     await assertNoHorizontalOverflow()
+
+    // Expand Custom Action Overrides and verify default supported actions + custom input fit cleanly
+    await page.locator('button:has-text("Custom Action Overrides")').click()
+    await expect(page.locator('text=Supported Actions for Hue Dimmer')).toBeVisible()
+    await expect(page.locator('select[aria-label="Operation for on_press"]')).toBeVisible()
+    await expect(page.locator('input[aria-label="Custom Z2M action token"]')).toBeVisible()
+    await assertNoHorizontalOverflow()
   })
 })

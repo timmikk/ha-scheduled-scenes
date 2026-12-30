@@ -427,56 +427,129 @@
           <span class="text-[10px] text-slate-400">{{ showOverrides ? '▲' : '▼' }}</span>
         </button>
 
-        <div v-if="showOverrides" class="flex flex-col gap-2">
-          <div
-            v-for="[actKey, opVal] in Object.entries(editingBinding.actions ?? {})"
-            :key="actKey"
-            class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0"
-          >
-            <span class="flex-1 min-w-0 text-[11px] font-mono bg-slate-900 border border-slate-800 rounded px-2 py-1 text-slate-200 truncate">
-              {{ actKey }}
+        <div v-if="showOverrides" class="flex flex-col gap-2.5">
+          <!-- Default Supported Actions for Profile -->
+          <div v-if="getDefaultProfileActions(editingBinding).length > 0" class="flex flex-col gap-1.5">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Supported Actions for {{ PROFILE_LABELS[editingBinding.profile] }}
             </span>
-            <select
-              :value="opVal"
-              @change="setActionOverride(editingIndex, actKey, ($event.target as HTMLSelectElement).value as Z2mSwitchOperation)"
-              class="min-w-0 max-w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
-            >
-              <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
-            </select>
-            <button
-              type="button"
-              @click="removeActionOverride(editingIndex, actKey)"
-              class="text-slate-500 hover:text-rose-400 px-1 text-xs cursor-pointer shrink-0"
-              :title="`Remove override ${actKey}`"
-            >
-              &times;
-            </button>
+            <div class="max-h-56 overflow-y-auto flex flex-col gap-1.5 pr-1">
+              <div
+                v-for="[actKey, defaultOp] in getDefaultProfileActions(editingBinding)"
+                :key="actKey"
+                class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0 bg-slate-900/60 border rounded-lg px-2 py-1"
+                :class="isActionOverridden(editingBinding, actKey) ? 'border-emerald-700/80' : 'border-slate-800'"
+              >
+                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                  <span class="text-[11px] font-mono text-slate-200 truncate">
+                    {{ actKey }}
+                  </span>
+                  <span
+                    v-if="isActionOverridden(editingBinding, actKey)"
+                    class="text-[9px] bg-emerald-950/80 border border-emerald-800 text-emerald-300 px-1 py-0.2 rounded shrink-0"
+                  >
+                    override
+                  </span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 max-w-full">
+                  <select
+                    :aria-label="`Operation for ${actKey}`"
+                    :value="editingBinding.actions?.[actKey] ?? defaultOp"
+                    @change="setActionOverride(editingIndex, actKey, ($event.target as HTMLSelectElement).value as Z2mSwitchOperation)"
+                    class="min-w-0 max-w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+                  >
+                    <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">
+                      {{ op }}{{ op === defaultOp ? ' (default)' : '' }}
+                    </option>
+                  </select>
+                  <button
+                    v-if="isActionOverridden(editingBinding, actKey)"
+                    type="button"
+                    @click="removeActionOverride(editingIndex, actKey)"
+                    class="text-slate-400 hover:text-amber-300 px-1 text-xs cursor-pointer shrink-0"
+                    :title="`Reset ${actKey} to default (${defaultOp})`"
+                  >
+                    &#8634;
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
-            <input
-              v-model="newOverrideAction"
-              @keydown.enter.prevent="addActionOverride(editingIndex)"
-              type="text"
-              placeholder="arrow_right_hold"
-              class="flex-1 min-w-[120px] bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
-            />
-            <div class="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
-              <select
-                v-model="newOverrideOperation"
-                aria-label="Override operation"
-                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
-              >
-                <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
-              </select>
-              <button
-                type="button"
-                @click="addActionOverride(editingIndex)"
-                :disabled="!newOverrideAction.trim()"
-                class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-[11px] font-semibold cursor-pointer"
-              >
-                +
-              </button>
+          <!-- Extra Custom Actions Not in Profile Defaults -->
+          <div v-if="getCustomExtraActions(editingBinding).length > 0" class="flex flex-col gap-1.5">
+            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Additional Custom Actions
+            </span>
+            <div
+              v-for="[actKey, opVal] in getCustomExtraActions(editingBinding)"
+              :key="actKey"
+              class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0 bg-slate-900/60 border border-indigo-800/70 rounded-lg px-2 py-1"
+            >
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                <span class="text-[11px] font-mono text-slate-200 truncate">
+                  {{ actKey }}
+                </span>
+                <span class="text-[9px] bg-indigo-950/80 border border-indigo-800 text-indigo-300 px-1 py-0.2 rounded shrink-0">
+                  custom
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0 max-w-full">
+                <select
+                  :aria-label="`Operation for ${actKey}`"
+                  :value="opVal"
+                  @change="setActionOverride(editingIndex, actKey, ($event.target as HTMLSelectElement).value as Z2mSwitchOperation)"
+                  class="min-w-0 max-w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+                >
+                  <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
+                </select>
+                <button
+                  type="button"
+                  @click="removeActionOverride(editingIndex, actKey)"
+                  class="text-slate-500 hover:text-rose-400 px-1 text-xs cursor-pointer shrink-0"
+                  :title="`Remove override ${actKey}`"
+                >
+                  &times;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Any Custom Action -->
+          <div class="flex flex-col gap-1 border-t border-slate-800/80 pt-2">
+            <label class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+              Add Custom Action
+            </label>
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+              <input
+                v-model="newOverrideAction"
+                @keydown.enter.prevent="addActionOverride(editingIndex)"
+                type="text"
+                :list="`z2m-action-suggestions-${editingIndex}`"
+                aria-label="Custom Z2M action token"
+                placeholder="arrow_right_hold"
+                class="flex-1 min-w-[120px] bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500"
+              />
+              <datalist :id="`z2m-action-suggestions-${editingIndex}`">
+                <option v-for="suggestion in COMMON_CUSTOM_ACTION_SUGGESTIONS" :key="suggestion" :value="suggestion" />
+              </datalist>
+              <div class="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-0">
+                <select
+                  v-model="newOverrideOperation"
+                  aria-label="Override operation"
+                  class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] font-mono text-slate-200"
+                >
+                  <option v-for="op in OPERATION_OPTIONS" :key="op" :value="op">{{ op }}</option>
+                </select>
+                <button
+                  type="button"
+                  @click="addActionOverride(editingIndex)"
+                  :disabled="!newOverrideAction.trim()"
+                  class="shrink-0 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 text-[11px] font-semibold cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -526,6 +599,72 @@ const OPERATION_OPTIONS: Z2mSwitchOperation[] = [
   'toggle_with_companions',
   'ignore',
 ]
+
+const PROFILE_DEFAULT_ACTIONS: Record<Z2mSwitchProfile, Record<string, Z2mSwitchOperation>> = {
+  hue_dimmer: {
+    on_press: 'turn_on',
+    on_hold: 'turn_on_with_companions',
+    off_press: 'turn_off',
+    off_hold: 'turn_off_with_companions',
+    up_press: 'step_up',
+    up_hold: 'hold_up',
+    down_press: 'step_down',
+    down_hold: 'hold_down',
+    on_press_release: 'hold_stop',
+    on_hold_release: 'hold_stop',
+    off_press_release: 'hold_stop',
+    off_hold_release: 'hold_stop',
+    up_press_release: 'hold_stop',
+    up_hold_release: 'hold_stop',
+    down_press_release: 'hold_stop',
+    down_hold_release: 'hold_stop',
+  },
+  ikea_styrbar: {
+    on: 'turn_on',
+    off: 'turn_off',
+    brightness_move_up: 'hold_up',
+    brightness_move_down: 'hold_down',
+    brightness_stop: 'hold_stop',
+    arrow_right_click: 'step_up',
+    arrow_left_click: 'step_down',
+    arrow_right_hold: 'ignore',
+    arrow_left_hold: 'ignore',
+    arrow_right_release: 'hold_stop',
+    arrow_left_release: 'hold_stop',
+  },
+  ikea_2button: {
+    on: 'turn_on',
+    off: 'turn_off',
+    brightness_move_up: 'hold_up',
+    brightness_move_down: 'hold_down',
+    brightness_stop: 'hold_stop',
+  },
+  ikea_5button: {
+    toggle: 'toggle',
+    toggle_hold: 'toggle_with_companions',
+    brightness_up_click: 'step_up',
+    brightness_down_click: 'step_down',
+    brightness_up_hold: 'hold_up',
+    brightness_down_hold: 'hold_down',
+    brightness_up_release: 'hold_stop',
+    brightness_down_release: 'hold_stop',
+    arrow_right_click: 'resume_schedule',
+  },
+  custom: {},
+}
+
+const COMMON_CUSTOM_ACTION_SUGGESTIONS: string[] = Array.from(
+  new Set([
+    ...Object.values(PROFILE_DEFAULT_ACTIONS).flatMap((m) => Object.keys(m)),
+    'single',
+    'double',
+    'triple',
+    'hold',
+    'release',
+    'arrow_left_click',
+    'arrow_left_hold',
+  ]),
+)
 
 const PROFILE_SUMMARY_MAPPINGS: Record<Z2mSwitchProfile, Record<string, Z2mSwitchOperation>> = {
   hue_dimmer: {
@@ -782,9 +921,31 @@ function toggleCompanion(idx: number, progName: string) {
 }
 
 function setActionOverride(idx: number, actionKey: string, op: Z2mSwitchOperation) {
-  const existing = { ...(bindings.value[idx]?.actions ?? {}) }
-  existing[actionKey] = op
-  updateBinding(idx, { actions: existing })
+  const binding = bindings.value[idx]
+  if (!binding) return
+  const existing = { ...(binding.actions ?? {}) }
+  const defaultOp = PROFILE_DEFAULT_ACTIONS[binding.profile]?.[actionKey]
+  if (defaultOp !== undefined && op === defaultOp) {
+    delete existing[actionKey]
+  } else {
+    existing[actionKey] = op
+  }
+  updateBinding(idx, { actions: Object.keys(existing).length > 0 ? existing : undefined })
+}
+
+function getDefaultProfileActions(binding: Z2mSwitchBinding): Array<[string, Z2mSwitchOperation]> {
+  return Object.entries(PROFILE_DEFAULT_ACTIONS[binding.profile] ?? {})
+}
+
+function getCustomExtraActions(binding: Z2mSwitchBinding): Array<[string, Z2mSwitchOperation]> {
+  const defaults = PROFILE_DEFAULT_ACTIONS[binding.profile] ?? {}
+  return Object.entries(binding.actions ?? {}).filter(([key]) => !(key in defaults))
+}
+
+function isActionOverridden(binding: Z2mSwitchBinding, actionKey: string): boolean {
+  const defaultOp = PROFILE_DEFAULT_ACTIONS[binding.profile]?.[actionKey]
+  const overrideOp = binding.actions?.[actionKey]
+  return overrideOp !== undefined && overrideOp !== defaultOp
 }
 
 function addActionOverride(idx: number) {

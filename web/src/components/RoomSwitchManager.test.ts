@@ -145,4 +145,50 @@ describe('RoomSwitchManager.vue', () => {
     lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
     expect(lastEmit).toEqual([])
   })
+
+  it('lists default supported profile actions for override and reverts when set back to default', async () => {
+    const styrbarBinding: Z2mSwitchBinding = {
+      topic: 'zigbee2mqtt/kitchen_styrbar_remote',
+      profile: 'ikea_styrbar',
+      name: 'Kitchen STYRBAR Remote',
+      step: 10,
+      hold_rate: 20,
+      min_hold_brightness: 1,
+      companion_programs: [],
+    }
+    const wrapper = mount(RoomSwitchManager, {
+      props: {
+        modelValue: [styrbarBinding],
+        roomName: 'kitchen',
+        availablePrograms: ['kitchen', 'living_room'],
+      },
+    })
+
+    // Open inline editor and expand Custom Action Overrides
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Kitchen STYRBAR Remote'))!
+      .trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Custom Action Overrides'))!
+      .trigger('click')
+
+    // All default supported actions for ikea_styrbar are listed
+    expect(wrapper.text()).toContain('Supported Actions for IKEA STYRBAR')
+    const arrowRightHoldSelect = wrapper.find('select[aria-label="Operation for arrow_right_hold"]')
+    expect(arrowRightHoldSelect.exists()).toBe(true)
+    expect((arrowRightHoldSelect.element as HTMLSelectElement).value).toBe('ignore')
+
+    // Override a default action directly from its dropdown
+    await arrowRightHoldSelect.setValue('turn_on_with_companions')
+    let lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit[0].actions).toEqual({ arrow_right_hold: 'turn_on_with_companions' })
+
+    // Selecting the default operation back removes the override cleanly
+    await wrapper.setProps({ modelValue: lastEmit })
+    await arrowRightHoldSelect.setValue('ignore')
+    lastEmit = wrapper.emitted('update:modelValue')!.at(-1)![0] as Z2mSwitchBinding[]
+    expect(lastEmit[0].actions).toBeUndefined()
+  })
 })
