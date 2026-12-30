@@ -7649,7 +7649,8 @@ var xf = { class: "flex items-center justify-between flex-wrap gap-2" }, Sf = { 
 			return Uo.getFriendlyName(e);
 		}
 		function b(e) {
-			i.value && c.value && !c.value.contains(e.target) && l.value && !l.value.contains(e.target) && (i.value = !1);
+			let t = e.composedPath();
+			i.value && c.value && !t.includes(c.value) && l.value && !t.includes(l.value) && (i.value = !1);
 		}
 		return ur(() => {
 			window.addEventListener("click", b);
@@ -8076,10 +8077,10 @@ var xf = { class: "flex items-center justify-between flex-wrap gap-2" }, Sf = { 
 			return n[n.length - 1] || e.topic;
 		}
 		function _e(e) {
-			let t = e.target;
-			if (d.value && x.value && !x.value.contains(t) && S.value && !S.value.contains(t) && (d.value = !1), g.value !== null) {
+			let t = e.composedPath();
+			if (d.value && x.value && !t.includes(x.value) && S.value && !t.includes(S.value) && (d.value = !1), g.value !== null) {
 				let e = Array.isArray(w.value) ? w.value[0] : w.value;
-				e && !e.contains(t) && (g.value = null);
+				e && !t.includes(e) && (g.value = null);
 			}
 		}
 		return ur(() => {

@@ -69,3 +69,5 @@ Home Assistant sessions must use the authenticated Home Assistant connection and
 - Live Home Assistant validation (including applying and reloading real configuration and reconnecting) remains outstanding: no deployment to the user's instance was performed. Keep the task open until that acceptance criterion is verified.
 
 - Follow-up: v0.5.1's library bundle left `process.env.NODE_ENV` unresolved, preventing execution in a browser. The HA build now replaces it and Playwright loads the built panel itself. Four browser tests pass; live validation remains outstanding.
+
+- Follow-up: Home Assistant panel shadow DOM retargeted clicks, causing the switch and light pickers to close immediately. Outside-click detection now uses the event path; packaged-panel browser tests cover opening, input, and outside dismissal.

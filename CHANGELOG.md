@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-30
+
+### Fixed
+- Keep the switch and light pickers open when using the Home Assistant sidebar.
+
 ## [0.5.2] - 2026-12-30
 
 ### Fixed

@@ -978,19 +978,19 @@ function getSwitchDisplayName(binding: Z2mSwitchBinding): string {
 }
 
 function handleClickOutside(event: MouseEvent) {
-  const target = event.target as Node
+  const path = event.composedPath()
   if (
     isAddOpen.value &&
     dropdownRef.value &&
-    !dropdownRef.value.contains(target) &&
+    !path.includes(dropdownRef.value) &&
     triggerBtnRef.value &&
-    !triggerBtnRef.value.contains(target)
+    !path.includes(triggerBtnRef.value)
   ) {
     isAddOpen.value = false
   }
   if (editingIndex.value !== null) {
     const editorEl = Array.isArray(editorRef.value) ? editorRef.value[0] : editorRef.value
-    if (editorEl && !editorEl.contains(target)) {
+    if (editorEl && !path.includes(editorEl)) {
       editingIndex.value = null
     }
   }

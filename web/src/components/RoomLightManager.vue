@@ -335,12 +335,13 @@ function getLightDisplayName(entityId: string): string {
 }
 
 function handleClickOutside(event: MouseEvent) {
+  const path = event.composedPath()
   if (
     isOpen.value &&
     dropdownRef.value &&
-    !dropdownRef.value.contains(event.target as Node) &&
+    !path.includes(dropdownRef.value) &&
     triggerBtnRef.value &&
-    !triggerBtnRef.value.contains(event.target as Node)
+    !path.includes(triggerBtnRef.value)
   ) {
     isOpen.value = false
   }
