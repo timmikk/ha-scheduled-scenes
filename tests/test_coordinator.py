@@ -1,6 +1,7 @@
 """Tests for coordinator runtime, services, and entity interactions."""
 
 from datetime import UTC, datetime
+from unittest.mock import AsyncMock
 
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
@@ -115,6 +116,32 @@ async def test_coordinator_turn_on_and_off(hass: HomeAssistant) -> None:
         )
     finally:
         await program.async_stop()
+
+
+async def test_room_commands_keep_switch_bindings_until_unload(
+    hass: HomeAssistant,
+) -> None:
+    """Room commands must not unsubscribe physical switches."""
+    program = ScheduledSceneProgram(
+        hass,
+        {
+            CONF_NAME: "study",
+            CONF_LIGHTS: [],
+            CONF_SCHEDULE: [{"time": "08:00", "brightness": 50}],
+        },
+    )
+    manager = AsyncMock()
+    program._z2m_manager = manager
+
+    await program.async_turn_on()
+    await program.async_adjust_brightness(brightness=50)
+    await program.async_resume_schedule()
+    await program.async_turn_off()
+    assert program._z2m_manager is manager
+    manager.async_stop.assert_not_awaited()
+
+    await program.async_stop()
+    manager.async_stop.assert_awaited_once()
 
 
 async def test_coordinator_dim_to_warm_curves(hass: HomeAssistant) -> None:

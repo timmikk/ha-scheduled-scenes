@@ -572,10 +572,6 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
-        if self._z2m_manager is not None:
-            await self._z2m_manager.async_stop()
-            self._z2m_manager = None
-
         if self.manual_override_timeout > 0:
 
             @callback
@@ -710,10 +706,6 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
-        if self._z2m_manager is not None:
-            await self._z2m_manager.async_stop()
-            self._z2m_manager = None
-
         self._auto_disabled_by_lights_off = False
         t_time = (
             transition_time if transition_time is not None else self.transition_time_on
@@ -738,9 +730,6 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
-        if self._z2m_manager is not None:
-            await self._z2m_manager.async_stop()
-            self._z2m_manager = None
         self.set_enabled(True)
         await self.async_transition(
             transition_time_override=t_time, allow_turn_lights_on=True
@@ -766,9 +755,6 @@ class ScheduledSceneProgram:
             self._unsub_override_timer()
             self._unsub_override_timer = None
 
-        if self._z2m_manager is not None:
-            await self._z2m_manager.async_stop()
-            self._z2m_manager = None
         self.set_enabled(False)
         if self.lights:
             await self._async_call_service(
